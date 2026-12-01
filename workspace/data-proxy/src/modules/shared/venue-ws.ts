@@ -46,6 +46,8 @@ export interface VenueWS<TKey = string> {
 	unsubscribe(keys: TKey[]): Effect.Effect<void, never, never>;
 	/** True while the socket is disconnected, errored, or has a pending send failure. */
 	hasError(): Effect.Effect<boolean, never, never>;
+	/** Health of the socket carrying `key`, for clients that spread keys over several sockets. */
+	keyHasError?(key: TKey): Effect.Effect<boolean, never, never>;
 }
 
 export type InboundFrameAction = "write" | "ignore" | "resubscribe" | "reseed";

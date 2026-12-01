@@ -192,7 +192,15 @@ export const createTickerModuleService = <
 					}));
 
 					const now = yield* Clock.currentTimeMillis;
-					const socketHealthy = !(yield* ws.hasError());
+					const keyHasError = ws.keyHasError;
+					const healthy =
+						keyHasError === undefined
+							? Array(requested.length).fill(!(yield* ws.hasError()))
+							: yield* Effect.forEach(requested, ({ key }) =>
+									key === null
+										? Effect.succeed(true)
+										: Effect.map(keyHasError(key), (error) => !error),
+								);
 					const newKeys: TKey[] = [];
 					for (const { key } of requested) {
 						if (key === null) continue;
@@ -208,9 +216,9 @@ export const createTickerModuleService = <
 
 					const results = yield* Effect.forEach(
 						requested,
-						({ key }) => {
+						({ key }, i) => {
 							if (key === null) return Effect.succeed(null);
-							if (cachePostReadUpdate === undefined || !socketHealthy) {
+							if (cachePostReadUpdate === undefined || !healthy[i]) {
 								return cache.getOrWaitPrice(key);
 							}
 							return Effect.gen(function* () {
@@ -230,7 +238,7 @@ export const createTickerModuleService = <
 						const { token } = requested[i];
 						const result = results[i];
 
-						if (result === null || !socketHealthy) {
+						if (result === null || !healthy[i]) {
 							prices.push({
 								[identityField]: token,
 								[HAS_PRICE_KEY]: false,
