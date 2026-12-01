@@ -46,6 +46,10 @@ export const tickerModuleBaseFields = (defaults: {
 		"Invalid symbols cleanup interval",
 	),
 	priceCacheTtl: priceCacheTtlField,
+	priceWaitTimeout: durationField(
+		"3 seconds",
+		"Invalid priceWaitTimeout duration",
+	),
 });
 
 export const keepaliveIntervalField = (defaultValue: string) =>

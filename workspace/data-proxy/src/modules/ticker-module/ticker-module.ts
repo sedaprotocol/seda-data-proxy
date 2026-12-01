@@ -21,6 +21,8 @@ export interface TickerModuleServiceConfig {
 	symbolsCleanupTtl: Duration.Duration;
 	symbolsCleanupInterval: Duration.Duration;
 	priceCacheTtl: Duration.Duration;
+	/** How long a request waits for a key's first price. */
+	priceWaitTimeout?: Duration.Duration;
 }
 
 export const parseUppercaseSymbol = (token: string): string =>
@@ -109,6 +111,7 @@ export const createTickerModuleService = <
 			const cache = yield* createPriceCache<TKey, TFrame>({
 				apply,
 				ttl: config.priceCacheTtl,
+				timeout: config.priceWaitTimeout,
 			});
 			const ws = yield* createWS(config, cache);
 			const lastRequestToKey = MutableHashMap.empty<TKey, number>();

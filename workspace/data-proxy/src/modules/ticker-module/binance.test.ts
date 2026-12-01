@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
 	Duration,
 	Effect,
+	Fiber,
 	LogLevel,
 	Logger,
 	TestClock,
@@ -221,6 +222,48 @@ describe("BinanceModuleService.handleRequest", () => {
 		const afterBody = await afterError.json();
 		expect(afterBody).toEqual([{ symbol: "BTCUSDT", __sedaHasPrice: false }]);
 	}, 10_000);
+
+	it("waits up to priceWaitTimeout for a first price", async () => {
+		const route = buildRoute();
+		const config: BinanceModuleConfig = {
+			...baseConfig,
+			priceWaitTimeout: Duration.seconds(5),
+		};
+
+		const program = Effect.gen(function* () {
+			const svc = yield* ModuleService;
+			yield* svc.start();
+			const pending = yield* Effect.fork(
+				svc.handleRequest(route, { symbols: "ETHUSDT" }, dummyRequest),
+			);
+
+			let ws: FakeWebSocket | undefined;
+			for (let i = 0; i < 100 && ws === undefined; i++) {
+				ws = FakeWebSocket.instances[0];
+				if (ws === undefined) yield* Effect.yieldNow();
+			}
+			if (ws === undefined) throw new Error("Timed out waiting for WebSocket");
+			ws.triggerOpen();
+			yield* TestClock.adjust(Duration.seconds(4));
+			ws.triggerMessage(
+				JSON.stringify({ stream: "ethusdt@bookTicker", data: ethBook }),
+			);
+			const response = yield* Fiber.join(pending);
+			return yield* Effect.promise(() => response.json());
+		});
+
+		const body = await Effect.runPromise(
+			program.pipe(
+				Effect.provide(BinanceModuleService(config, socketHealth)),
+				Effect.provide(TestContext.TestContext),
+				Logger.withMinimumLogLevel(LogLevel.None),
+			),
+		);
+
+		expect(body).toEqual([
+			{ symbol: "ETHUSDT", ...ethBook, __sedaHasPrice: true },
+		]);
+	});
 
 	it("keeps a trade window and drops aged trades when the request is served", async () => {
 		const route = buildRoute();
