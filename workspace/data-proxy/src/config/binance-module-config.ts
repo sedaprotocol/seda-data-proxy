@@ -30,7 +30,7 @@ export const BinanceModuleConfigSchema = v.strictObject({
 	// feeds are spread over several connections of at most this many streams.
 	maxStreamsPerConnection: v.optional(
 		v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(1024)),
-		50,
+		20,
 	),
 	// Streams per SUBSCRIBE frame, so a fresh connection ramps up instead of
 	// receiving every stream at once.
