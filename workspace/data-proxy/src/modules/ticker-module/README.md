@@ -19,7 +19,7 @@ For HTTP requests the handler:
 4. Subscribes to any new keys over WebSocket.
 5. Returns the latest cached frame for each token. If a price is not yet available, the handler waits briefly (shared price-cache timeout: 3 seconds).
 
-While the socket is disconnected or errored, every item is returned with `__sedaHasPrice: false` even if a stale frame is still in cache.
+While the socket carrying a key is disconnected or errored, that item is returned with `__sedaHasPrice: false` even if a stale frame is still in cache.
 
 ## Configuration
 
@@ -46,10 +46,23 @@ Duration fields accept a number (ms) or a duration string (`"30 seconds"`).
 
 | Venue | Default `wsUrl` | Default `maxMessages` / `maxMessagesWindow` | Extra fields |
 | --- | --- | --- | --- |
-| Binance | `wss://stream.binance.com:9443/stream` | `5` / `"1 second"` | `streamType` (default `"bookTicker"`): `bookTicker`, `trade`, `depth@100ms`, `depth@1000ms`. No keepalive. `tradesKeepSeconds` (default `60`) is how many seconds of trades to keep when `streamType` is `"trade"`, using each trade's `T` (ms). |
+| Binance | `wss://stream.binance.com:9443/stream` | `5` / `"1 second"` | `streamType` (default `"bookTicker"`): `bookTicker`, `trade`, `depth@100ms`, `depth@1000ms`. No keepalive. `tradesKeepSeconds` (default `60`) is how many seconds of trades to keep when `streamType` is `"trade"`, using each trade's `T` (ms). `maxStreamsPerConnection` (default `50`), `subscribeBatchSize` (default `10`) and `connectionStagger` (default `"500 millis"`): see [Binance connections](#binance-connections). |
 | OKX | `wss://ws.okx.com:8443/ws/v5/public` | `480` / `"1 hour"` | `keepaliveInterval` (default `"20 seconds"`). |
 | Bybit | `wss://stream.bybit.com/v5/public/spot` | `5` / `"1 second"` | `keepaliveInterval` (default `"15 seconds"`). Subscribe and unsubscribe send one symbol per frame since Bybit rejects the whole args list when any symbol is invalid. |
 | Lighter | `wss://mainnet.zklighter.elliot.ai/stream?readonly=true` (The `readonly` query parameter avoids geo-restriction) | `180` / `"1 minute"` | `keepaliveInterval` (default `"60 seconds"`). `streamType` (default `"ticker"`): `ticker`, `order_book`, `trade`. Keys are numeric market ids. `tradesKeepSeconds` (default `60`) is how many seconds of executed trades to keep when `streamType` is `"trade"`. |
+
+### Binance connections
+
+Binance resets a connection, with close code 1006 and no close frame, once too much data is waiting to be sent to it. A single connection carrying many busy `bookTicker` streams falls behind and gets reset, then a reconnect that subscribes to everything at once is reset again within seconds. The module therefore spreads its symbols over several connections:
+
+- Each connection carries at most `maxStreamsPerConnection` streams. A new connection opens only when the existing ones are full, and freed slots are reused.
+- Connections open at least `connectionStagger` apart.
+- Each `SUBSCRIBE` carries at most `subscribeBatchSize` streams and is paced by `maxMessages` / `maxMessagesWindow`, so a fresh connection ramps up.
+- A dropped connection only affects its own symbols. Those return `__sedaHasPrice: false` while it reconnects; symbols on other connections keep their prices.
+
+Each connection is reported to `/status/health` as `<name>#<n>`.
+
+For USDⓈ-M futures use `wss://fstream.binance.com/public/stream`. Binance has retired the legacy `/stream` path for futures.
 
 ### Route
 

@@ -6,6 +6,7 @@ import type {
 import type { SocketHealthRegistry } from "../../services/socket-health";
 import { isRecord, parseJsonRecord } from "../shared/json";
 import type { PriceCache } from "../shared/price-cache";
+import { createShardedVenueWS } from "../shared/sharded-venue-ws";
 import {
 	type ParsedTickerFrames,
 	type VenueParsedInbound,
@@ -210,24 +211,40 @@ export const createBinanceWS = (
 	const nextControlId = () => ++controlId;
 	const streamNamesFor = (symbols: string[]) =>
 		symbols.map((symbol) => buildStreamName(symbol, config.streamType));
+	const batches = (symbols: string[]) => {
+		const out: string[][] = [];
+		for (let i = 0; i < symbols.length; i += config.subscribeBatchSize) {
+			out.push(symbols.slice(i, i + config.subscribeBatchSize));
+		}
+		return out;
+	};
 
 	const depth =
 		config.streamType.split("@")[0] === "depth"
 			? createDepthSync(cache)
 			: undefined;
 
-	return createVenueWS({
-		venue: "binance",
-		config,
-		cache,
-		health,
-		reconnectSchedule,
-		seed: depth,
-		buildSubscribeFrame: (keys) =>
-			buildSubscribeFrame(streamNamesFor(keys), nextControlId()),
-		buildUnsubscribeFrame: (keys) =>
-			buildUnsubscribeFrame(streamNamesFor(keys), nextControlId()),
-		parseInboundFrame: (raw) =>
-			parseInboundFrame(raw, config.streamType, depth),
+	return createShardedVenueWS({
+		maxKeysPerShard: config.maxStreamsPerConnection,
+		stagger: config.connectionStagger,
+		createShard: (index) =>
+			createVenueWS({
+				venue: "binance",
+				config: { ...config, name: `${config.name}#${index + 1}` },
+				cache,
+				health,
+				reconnectSchedule,
+				seed: depth,
+				buildSubscribeFrame: (keys) =>
+					batches(keys).map((group) =>
+						buildSubscribeFrame(streamNamesFor(group), nextControlId()),
+					),
+				buildUnsubscribeFrame: (keys) =>
+					batches(keys).map((group) =>
+						buildUnsubscribeFrame(streamNamesFor(group), nextControlId()),
+					),
+				parseInboundFrame: (raw) =>
+					parseInboundFrame(raw, config.streamType, depth),
+			}),
 	});
 };

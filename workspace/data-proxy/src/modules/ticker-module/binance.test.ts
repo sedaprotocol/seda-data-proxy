@@ -55,6 +55,9 @@ const baseConfig: BinanceModuleConfig = {
 	symbolsCleanupTtl: Duration.minutes(2),
 	symbolsCleanupInterval: Duration.seconds(30),
 	tradesKeepSeconds: 60,
+	maxStreamsPerConnection: 1024,
+	subscribeBatchSize: 100,
+	connectionStagger: Duration.zero,
 };
 
 const buildRoute = () =>

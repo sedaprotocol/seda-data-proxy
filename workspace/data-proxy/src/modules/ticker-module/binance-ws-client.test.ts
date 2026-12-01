@@ -156,6 +156,9 @@ const baseConfig: BinanceModuleConfig = {
 	symbolsCleanupTtl: Duration.minutes(2),
 	symbolsCleanupInterval: Duration.seconds(30),
 	tradesKeepSeconds: 60,
+	maxStreamsPerConnection: 1024,
+	subscribeBatchSize: 100,
+	connectionStagger: Duration.zero,
 };
 
 let restoreWebSocket: (() => void) | undefined;
@@ -272,14 +275,14 @@ describe("createBinanceWS", () => {
 			startService(baseConfig, []),
 		);
 		await flush();
-		const ws = FakeWebSocket.instances[0];
-		ws.triggerOpen();
-		await flush();
-		expect(ws.sent.length).toBe(0);
+		expect(FakeWebSocket.instances.length).toBe(0);
 
 		await Effect.runPromise(
 			service.subscribe(["BTCUSDT", "ETHUSDT", "SOLUSDT"]),
 		);
+		await flush();
+		const ws = FakeWebSocket.instances[0];
+		ws.triggerOpen();
 		await flush();
 
 		expect(ws.sent.length).toBe(1);
@@ -289,6 +292,59 @@ describe("createBinanceWS", () => {
 			"btcusdt@bookTicker",
 			"ethusdt@bookTicker",
 			"solusdt@bookTicker",
+		]);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
+	it("spreads symbols over connections and only flags the ones on a dropped connection", async () => {
+		const { ws: service, fiber } = await Effect.runPromise(
+			startService({ ...baseConfig, maxStreamsPerConnection: 2 }, [
+				"BTCUSDT",
+				"ETHUSDT",
+				"SOLUSDT",
+			]),
+		);
+		await flush();
+
+		expect(FakeWebSocket.instances.length).toBe(2);
+		const [first, second] = FakeWebSocket.instances;
+		first.triggerOpen();
+		second.triggerOpen();
+		await flush();
+		expect(parseControl(first.sent[0]).params).toEqual([
+			"btcusdt@bookTicker",
+			"ethusdt@bookTicker",
+		]);
+		expect(parseControl(second.sent[0]).params).toEqual(["solusdt@bookTicker"]);
+
+		second.triggerClose(1006, "", false);
+		await flush();
+
+		const keyHasError = service.keyHasError;
+		if (keyHasError === undefined) throw new Error("keyHasError missing");
+		expect(await Effect.runPromise(keyHasError("BTCUSDT"))).toBe(false);
+		expect(await Effect.runPromise(keyHasError("SOLUSDT"))).toBe(true);
+		expect(await Effect.runPromise(service.hasError())).toBe(true);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
+	it("sends a subscribe frame per subscribeBatchSize streams", async () => {
+		const { fiber } = await Effect.runPromise(
+			startService({ ...baseConfig, subscribeBatchSize: 1 }, [
+				"BTCUSDT",
+				"ETHUSDT",
+			]),
+		);
+		await flush();
+		const ws = FakeWebSocket.instances[0];
+		ws.triggerOpen();
+		await flush();
+
+		expect(ws.sent.map((raw) => parseControl(raw).params)).toEqual([
+			["btcusdt@bookTicker"],
+			["ethusdt@bookTicker"],
 		]);
 
 		await Effect.runPromise(Fiber.interrupt(fiber));

@@ -51,6 +51,9 @@ export const tickerModuleBaseFields = (defaults: {
 export const keepaliveIntervalField = (defaultValue: string) =>
 	durationField(defaultValue, "Invalid keepaliveInterval duration");
 
+export const connectionStaggerField = (defaultValue: string) =>
+	durationField(defaultValue, "Invalid connectionStagger duration");
+
 export const tickerModuleRouteSchema = <T extends string>(type: T) =>
 	v.strictObject({
 		...RouteSchema.entries,

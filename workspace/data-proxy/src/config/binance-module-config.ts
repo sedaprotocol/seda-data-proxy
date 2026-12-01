@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import {
+	connectionStaggerField,
 	tickerModuleBaseFields,
 	tickerModuleRouteSchema,
 	validateTickerModuleRoute,
@@ -25,6 +26,20 @@ export const BinanceModuleConfigSchema = v.strictObject({
 	streamType: v.optional(v.picklist(BINANCE_STREAM_TYPES), "bookTicker"),
 	// Drop trades older than this when streamType is "trade".
 	tradesKeepSeconds: v.optional(v.number(), 10),
+	// Binance resets a connection whose unsent backlog grows too large, so busy
+	// feeds are spread over several connections of at most this many streams.
+	maxStreamsPerConnection: v.optional(
+		v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(1024)),
+		50,
+	),
+	// Streams per SUBSCRIBE frame, so a fresh connection ramps up instead of
+	// receiving every stream at once.
+	subscribeBatchSize: v.optional(
+		v.pipe(v.number(), v.integer(), v.minValue(1)),
+		10,
+	),
+	// Minimum gap between opening two connections of the same module.
+	connectionStagger: connectionStaggerField("500 millis"),
 });
 
 export type BinanceModuleConfig = v.InferOutput<
