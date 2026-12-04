@@ -1,5 +1,7 @@
 import "./cometd-bootstrap";
 import {
+	DXLinkAuthState,
+	DXLinkChannelState,
 	DXLinkConnectionState,
 	DXLinkFeed,
 	DXLinkWebSocketClient,
@@ -94,12 +96,39 @@ export const DxFeedModuleService = (
 				module: config.name,
 				venue: "dxfeed",
 			});
+			const logNow = (effect: Effect.Effect<void>) => {
+				Runtime.runSync(runtime, effect);
+			};
+
+			let scheduleRevive: (reason: string) => void = () => {};
+			// The server sends an AUTH_STATE during setup before it has checked
+			// our token, so only a later UNAUTHORIZED means the token was rejected.
+			let awaitingSetupAuthState = false;
+
 			const applyConnectionState = (state: DXLinkConnectionState) => {
 				if (state === DXLinkConnectionState.CONNECTED) {
 					socketWatch.connected();
-					return;
+				} else {
+					socketWatch.disconnected();
+					if (state === DXLinkConnectionState.CONNECTING) {
+						awaitingSetupAuthState = true;
+					}
+					if (state === DXLinkConnectionState.NOT_CONNECTED) {
+						scheduleRevive("client disconnected");
+					}
 				}
-				socketWatch.disconnected();
+				const details = client.getConnectionDetails();
+				logNow(
+					(state === DXLinkConnectionState.NOT_CONNECTED
+						? Effect.logWarning
+						: Effect.logInfo)("dxFeed connection state", {
+						state,
+						webSocketUrl: config.webSocketUrl,
+						protocolVersion: details.protocolVersion,
+						clientVersion: details.clientVersion,
+						serverVersion: details.serverVersion,
+					}),
+				);
 			};
 
 			if (config.dxfeedAuthToken !== undefined) {
@@ -107,17 +136,36 @@ export const DxFeedModuleService = (
 			}
 
 			client.addConnectionStateChangeListener(applyConnectionState);
+			client.addAuthStateChangeListener((state) => {
+				let rejected = false;
+				if (state !== DXLinkAuthState.AUTHORIZING) {
+					rejected =
+						state === DXLinkAuthState.UNAUTHORIZED &&
+						!awaitingSetupAuthState &&
+						client.getConnectionState() !== DXLinkConnectionState.NOT_CONNECTED;
+					awaitingSetupAuthState = false;
+				}
+				logNow(
+					rejected
+						? Effect.logWarning("dxFeed auth token rejected", { state })
+						: Effect.logInfo("dxFeed auth state", { state }),
+				);
+			});
 			client.connect(config.webSocketUrl);
 			applyConnectionState(client.getConnectionState());
 
-			const feed = new DXLinkFeed(client, FeedContract.AUTO);
+			type DxFeedSubscription = {
+				type: DxFeedEventType;
+				symbol: string;
+			};
+			const subscriptionByKey = MutableHashMap.empty<
+				DxFeedKey,
+				DxFeedSubscription
+			>();
+			let reviveTimer: ReturnType<typeof setTimeout> | undefined;
+			let reviveAttempt = 0;
 
-			feed.configure({
-				acceptAggregationPeriod: config.acceptAggregationPeriod,
-				acceptDataFormat: FeedDataFormat.FULL,
-			});
-
-			feed.addEventListener((events) => {
+			const onFeedEvents = (events: readonly unknown[]) => {
 				const started = performance.now();
 				let applied = 0;
 				for (const event of events) {
@@ -141,7 +189,74 @@ export const DxFeedModuleService = (
 					performance.now() - started,
 					applied,
 				);
-			});
+			};
+
+			const openFeed = () => {
+				const next = new DXLinkFeed(client, FeedContract.AUTO);
+				next.configure({
+					acceptAggregationPeriod: config.acceptAggregationPeriod,
+					acceptDataFormat: FeedDataFormat.FULL,
+				});
+				next.addConfigChangeListener((feedConfig) => {
+					logNow(Effect.logInfo("dxFeed feed config", feedConfig));
+				});
+				next.getChannel().addStateChangeListener((state) => {
+					if (state === DXLinkChannelState.OPENED) {
+						reviveAttempt = 0;
+					}
+					logNow(
+						(state === DXLinkChannelState.OPENED
+							? Effect.logInfo
+							: Effect.logWarning)("dxFeed feed channel state", { state }),
+					);
+					if (state === DXLinkChannelState.CLOSED) {
+						scheduleRevive("feed channel closed");
+					}
+				});
+				next.addEventListener(onFeedEvents);
+				return next;
+			};
+
+			let feed = openFeed();
+
+			// The client reconnects by itself while it stays authorized. Only step in
+			// once it has given up (NOT_CONNECTED, which also drops the auth token)
+			// or the server has closed the feed channel, which the client never reopens.
+			const revive = () => {
+				if (feed.getChannel().getState() === DXLinkChannelState.CLOSED) {
+					feed = openFeed();
+					for (const [, subscription] of subscriptionByKey) {
+						feed.addSubscriptions([subscription]);
+					}
+				}
+				if (
+					client.getConnectionState() === DXLinkConnectionState.NOT_CONNECTED
+				) {
+					if (config.dxfeedAuthToken !== undefined) {
+						client.setAuthToken(config.dxfeedAuthToken);
+					}
+					client.connect(config.webSocketUrl);
+				}
+			};
+
+			scheduleRevive = (reason: string) => {
+				if (reviveTimer !== undefined) return;
+				const delayMs = Math.min(
+					30_000,
+					1000 * 2 ** Math.min(reviveAttempt, 5),
+				);
+				reviveAttempt += 1;
+				logNow(
+					Effect.logWarning("dxFeed connection failed; reconnecting", {
+						reason,
+						delayMs,
+					}),
+				);
+				reviveTimer = setTimeout(() => {
+					reviveTimer = undefined;
+					revive();
+				}, delayMs);
+			};
 
 			client.addErrorListener((error) => {
 				Runtime.runSync(runtime, Effect.logError("dxFeed error", error));
@@ -161,11 +276,12 @@ export const DxFeedModuleService = (
 						`Subscribing to dxFeed symbol ${symbol} (${eventType})`,
 					);
 
-					const subscription = {
+					const subscription: DxFeedSubscription = {
 						type: eventType,
 						symbol,
 					};
 
+					MutableHashMap.set(subscriptionByKey, key, subscription);
 					feed.addSubscriptions([subscription]);
 
 					MutableHashMap.set(unsubscribeByKey, key, () =>
@@ -173,12 +289,13 @@ export const DxFeedModuleService = (
 					);
 				});
 
-			const unsubscribeByCompositeKey = (key: string) => {
+			const unsubscribeByCompositeKey = (key: DxFeedKey) => {
 				const unsub = MutableHashMap.get(unsubscribeByKey, key);
 
 				if (Option.isSome(unsub)) {
 					unsub.value();
 					MutableHashMap.remove(unsubscribeByKey, key);
+					MutableHashMap.remove(subscriptionByKey, key);
 					MutableHashMap.remove(subscriptions, key);
 				}
 			};
@@ -291,11 +408,13 @@ export const DxFeedModuleService = (
 						{ concurrency: "unbounded" },
 					);
 
+					const unavailable: string[] = [];
 					for (let i = 0; i < symbols.length; i++) {
 						const symbol = symbols[i];
 						const price = results[i];
 
 						if (price === null) {
+							unavailable.push(symbol);
 							prices.push({
 								symbol,
 								[HAS_PRICE_KEY]: false,
@@ -307,6 +426,13 @@ export const DxFeedModuleService = (
 								[HAS_PRICE_KEY]: true,
 							});
 						}
+					}
+
+					if (unavailable.length > 0) {
+						yield* Effect.logWarning("dxFeed price unavailable", {
+							symbols: unavailable,
+							eventType,
+						});
 					}
 
 					return yield* Effect.succeed(
