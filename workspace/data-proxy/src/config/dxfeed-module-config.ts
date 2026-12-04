@@ -59,6 +59,31 @@ export const DxFeedModuleConfigSchema = v.strictObject({
 		),
 	),
 	priceCacheTtl: priceCacheTtlField,
+	/**
+	 * How long a request waits for a symbol's first event before returning
+	 * `__sedaHasPrice: false`.
+	 */
+	priceWaitTimeout: v.pipe(
+		v.optional(v.union([v.number(), v.string()]), "3 seconds"),
+		v.transform((value) =>
+			Option.getOrThrowWith(
+				Duration.decodeUnknown(value),
+				() => new Error("Invalid priceWaitTimeout duration"),
+			),
+		),
+	),
+	/**
+	 * Interval between dxLink keepalive frames. Matches the client default.
+	 */
+	keepaliveInterval: v.pipe(
+		v.optional(v.union([v.number(), v.string()]), "30 seconds"),
+		v.transform((value) =>
+			Option.getOrThrowWith(
+				Duration.decodeUnknown(value),
+				() => new Error("Invalid keepaliveInterval duration"),
+			),
+		),
+	),
 	type: v.literal("dxfeed"),
 });
 

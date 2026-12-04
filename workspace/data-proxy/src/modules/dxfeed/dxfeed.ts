@@ -8,6 +8,7 @@ import {
 } from "@dxfeed/dxlink-api";
 import {
 	Clock,
+	Duration,
 	Effect,
 	Layer,
 	MutableHashMap,
@@ -56,7 +57,10 @@ export const DxFeedModuleService = (
 			const priceCache = yield* createPriceCache<
 				DxFeedKey,
 				DxFeedFullEventData
-			>({ ttl: config.priceCacheTtl });
+			>({
+				ttl: config.priceCacheTtl,
+				timeout: config.priceWaitTimeout,
+			});
 			const subscriptions = MutableHashMap.empty<DxFeedKey, number>();
 			const unsubscribeByKey = MutableHashMap.empty<DxFeedKey, () => void>();
 			const newSubscriptionRequests = yield* Queue.unbounded<{
@@ -83,7 +87,9 @@ export const DxFeedModuleService = (
 
 			let subscriptionId = 0;
 
-			const client = new DXLinkWebSocketClient();
+			const client = new DXLinkWebSocketClient({
+				keepaliveInterval: Duration.toMillis(config.keepaliveInterval) / 1000,
+			});
 			const socketWatch = yield* trackModuleSocket(health, {
 				module: config.name,
 				venue: "dxfeed",

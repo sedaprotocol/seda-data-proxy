@@ -356,6 +356,39 @@ describe("parseConfig", () => {
 				throw new Error(`expected dxfeed, got ${module.type}`);
 			}
 			expect(module.dxfeedAuthToken).toBeUndefined();
+			expect(Duration.toMillis(module.priceWaitTimeout)).toBe(3_000);
+			expect(Duration.toMillis(module.keepaliveInterval)).toBe(30_000);
+			expect(Duration.toMillis(module.priceCacheTtl)).toBe(
+				Duration.toMillis("1 hour"),
+			);
+		});
+
+		it("should accept dxfeed price wait, cache ttl, and keepalive overrides", () => {
+			const [result] = Effect.runSync(
+				parseConfig({
+					fastOnly: false,
+					routes: [],
+					modules: [
+						{
+							type: "dxfeed",
+							name: "dxfeed-demo",
+							webSocketUrl: "wss://demo.dxfeed.com/webservice/cometd",
+							priceWaitTimeout: "10 seconds",
+							priceCacheTtl: "5 minutes",
+							keepaliveInterval: "15 seconds",
+						},
+					],
+				}),
+			);
+
+			assertIsOkResult(result);
+			const module = result.value.config.modules[0];
+			if (module.type !== "dxfeed") {
+				throw new Error(`expected dxfeed, got ${module.type}`);
+			}
+			expect(Duration.toMillis(module.priceWaitTimeout)).toBe(10_000);
+			expect(Duration.toMillis(module.priceCacheTtl)).toBe(300_000);
+			expect(Duration.toMillis(module.keepaliveInterval)).toBe(15_000);
 		});
 
 		it("should reject a dxfeed module when its auth token env var is unset", () => {
