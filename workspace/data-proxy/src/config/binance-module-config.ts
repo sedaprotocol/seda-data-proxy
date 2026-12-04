@@ -19,8 +19,8 @@ export const BinanceModuleConfigSchema = v.strictObject({
 	type: v.literal("binance"),
 	...tickerModuleBaseFields({
 		wsUrl: "wss://stream.binance.com:9443/stream",
-		// Binance allows 5 client messages per second.
-		maxMessages: 5,
+		// Leave room for automatic pong replies within Binance's 5 messages/second.
+		maxMessages: 4,
 		maxMessagesWindow: "1 second",
 	}),
 	streamType: v.optional(v.picklist(BINANCE_STREAM_TYPES), "bookTicker"),
