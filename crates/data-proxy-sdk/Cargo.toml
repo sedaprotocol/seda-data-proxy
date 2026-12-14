@@ -1,0 +1,20 @@
+[package]
+name = "seda-data-proxy-sdk"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+name = "data_proxy_sdk"
+
+[dependencies]
+hex = "0.4"
+k256 = { version = "0.14", default-features = false, features = ["arithmetic"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
+secp256k1 = { version = "0.30", features = ["recovery", "global-context"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha3 = "0.10"
+tokio = { version = "1", features = ["sync", "rt", "macros"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }

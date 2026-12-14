@@ -1,0 +1,3573 @@
+{
+	"docs": [
+		{
+			"data": {
+				"price": 42.5,
+				"items": [
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				],
+				"name": "Tatooine",
+				"flag": true,
+				"none": null
+			},
+			"list": [
+				10,
+				20,
+				30,
+				40,
+				50
+			]
+		},
+		{
+			"a.b": {
+				"1": 4,
+				"~c": 1,
+				"*": 2,
+				"": 3
+			},
+			"arr": [
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				{
+					"k": [
+						6
+					]
+				},
+				null,
+				"str",
+				0,
+				false,
+				""
+			],
+			"$": "dollar",
+			"nested": {
+				"deep": {
+					"deeper": {
+						"value": "found",
+						"list": [
+							{
+								"p": 1.5
+							},
+							{
+								"p": -2
+							}
+						]
+					}
+				}
+			},
+			"prices": {
+				"BTC": {
+					"usd": 100000,
+					"eur": 90000
+				},
+				"ETH": {
+					"usd": 3000
+				}
+			},
+			"unicode": "héllo 😀",
+			"spaces": {
+				"with space": "ok",
+				"quote'key": "q"
+			}
+		}
+	],
+	"cases": [
+		{
+			"doc": 0,
+			"path": "$",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.*",
+			"result": [
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				},
+				[
+					10,
+					20,
+					30,
+					40,
+					50
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..*",
+			"result": [
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				},
+				[
+					10,
+					20,
+					30,
+					40,
+					50
+				],
+				42.5,
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				],
+				"Tatooine",
+				true,
+				null,
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				},
+				1,
+				"x",
+				2,
+				"y",
+				3,
+				"z",
+				10,
+				20,
+				30,
+				40,
+				50
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				},
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				},
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				],
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				},
+				null,
+				[
+					10,
+					20,
+					30,
+					40,
+					50
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.[",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				},
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				},
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				],
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				},
+				null,
+				[
+					10,
+					20,
+					30,
+					40,
+					50
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data",
+			"result": [
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.price",
+			"result": [
+				42.5
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[*].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[0]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[-1:]",
+			"result": [
+				{
+					"id": 3,
+					"v": "z"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[1:]",
+			"result": [
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[:2]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[0:0]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[2:0]",
+			"result": [
+				30,
+				40,
+				50
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[-2]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.list[-10:2]",
+			"result": [
+				10,
+				20
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[1:100:2]",
+			"result": [
+				20,
+				40
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[?(@ >= 30)]",
+			"result": [
+				30,
+				40,
+				50
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[?(@ == '20')]",
+			"result": [
+				20
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[?(@ === '20')]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.list[(@.length - 2)]",
+			"result": [
+				40
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.list[(1)]",
+			"result": [
+				20
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id % 2)].v",
+			"result": [
+				"x",
+				"z"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(!(@.id > 1))]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v > 'x')].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v in @)]",
+			"error": "Error: Unexpected \"@\" at character 10"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id >= 2 && @.v != 'z')]",
+			"result": [
+				{
+					"id": 2,
+					"v": "y"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id == 2 ? true : false)]",
+			"result": [
+				{
+					"id": 2,
+					"v": "y"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..items[?(@.v.toUpperCase() === 'Z')]",
+			"result": [
+				{
+					"id": 3,
+					"v": "z"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..[?(@.id)]",
+			"error": "Error: jsonPath: Cannot read properties of null (reading 'id'): @.id"
+		},
+		{
+			"doc": 0,
+			"path": "$..v",
+			"result": [
+				"x",
+				"y",
+				"z"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..price",
+			"result": [
+				42.5
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data..id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items.length",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.length == 1)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@property == 1)]",
+			"result": [
+				{
+					"id": 2,
+					"v": "y"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@parentProperty == 'items')].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@parent.length === 3)].id",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@root.list[0] === 10)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(typeof @.id === 'number')].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(void 0)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id === undefined)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.missing === undefined)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.includes('y'))].id",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.indexOf('z') === 0)].id",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(['x','z'].includes(@.v))].id",
+			"result": [
+				1,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.match(/Z/i))].id",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.split('').length === 1)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id.toFixed(2) === '2.00')].id",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id + '' === '3')].id",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(x = 2, @.id === x)].id",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id - 1)].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id * 2 > 3)].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id / 2 === 1)].id",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(-@.id < -2)].id",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(+@.v)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(~@.id === -2)].id",
+			"result": [
+				1
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id << 1 === 4)].id",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id | 0)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id & 1)].id",
+			"result": [
+				1,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id ^ 1)].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id >> 1)].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id >>> 0 === 3)].id",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id || 0)].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.nope && @.nope.x)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@string()",
+			"result": [
+				"Tatooine"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@boolean()",
+			"result": [
+				true
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@null()",
+			"result": [
+				null
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@scalar()",
+			"result": [
+				42.5,
+				"Tatooine",
+				true,
+				null
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@object()",
+			"result": [
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.*@array()",
+			"result": [
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..*@integer()",
+			"result": [
+				1,
+				2,
+				3,
+				10,
+				20,
+				30,
+				40,
+				50
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..*@nonFinite()",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.name~",
+			"result": [
+				"name"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[1]~",
+			"result": [
+				"1"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[*]~",
+			"result": [
+				0,
+				1,
+				2
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[0].^",
+			"result": [
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[0]^^",
+			"result": [
+				{
+					"price": 42.5,
+					"items": [
+						{
+							"id": 1,
+							"v": "x"
+						},
+						{
+							"id": 2,
+							"v": "y"
+						},
+						{
+							"id": 3,
+							"v": "z"
+						}
+					],
+					"name": "Tatooine",
+					"flag": true,
+					"none": null
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..id^",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				},
+				{
+					"id": 2,
+					"v": "y"
+				},
+				{
+					"id": 3,
+					"v": "z"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id==2)]^",
+			"result": [
+				[
+					{
+						"id": 1,
+						"v": "x"
+					},
+					{
+						"id": 2,
+						"v": "y"
+					},
+					{
+						"id": 3,
+						"v": "z"
+					}
+				]
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data[price,name]",
+			"result": [
+				42.5,
+				"Tatooine"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data['price','name']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['data']['items'][0]['v']",
+			"result": [
+				"x"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$[\"data\"].name",
+			"result": [
+				"Tatooine"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.`name",
+			"result": [
+				"Tatooine"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.name.length",
+			"result": [
+				8
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.name[2]",
+			"result": [
+				"t"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.name[1:3]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.flag.length",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.none.x",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.price.toFixed",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "data.price",
+			"result": [
+				42.5
+			]
+		},
+		{
+			"doc": 0,
+			"path": "price",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "..price",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id>1)][?(@.v)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..items[?(@.id)][v]",
+			"result": [
+				"x",
+				"y",
+				"z"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b']['~c']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b']['*']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b'].*",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b']['1']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b'][1]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$['a.b']['']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.$",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$['$']",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[*][*]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[0][1]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr..*",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(@ === null)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(@ == 0)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(!@)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(@ && @.length)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(@.k)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.arr[?(@.k[0] === 6)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..[?(@ === 5)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..[?(@.p < 0)].p",
+			"error": "Error: jsonPath: Cannot read properties of null (reading 'p'): @.p < 0"
+		},
+		{
+			"doc": 0,
+			"path": "$.nested..value",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.nested.deep.deeper.list[*].p",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.prices.*.usd",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.prices[*][?(@ > 50000)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.prices..usd",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.prices.*~",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.prices[?(@.eur)]~",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.unicode.length",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.unicode[7]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.unicode[?(@)]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.spaces['with space']",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.spaces[*]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..[?(@property === 'usd')]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..[?(@path === \"$['prices']['ETH']\")]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.startsWith(/x/))]",
+			"error": "Error: jsonPath: Argument to String.prototype.startsWith cannot be a RegExp: @.v.startsWith(/x/)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.repeat(-1))]",
+			"error": "Error: jsonPath: String.prototype.repeat argument must be greater than or equal to 0 and not be Infinity: @.v.repeat(-1)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.x.y)]",
+			"error": "Error: jsonPath: Cannot read properties of undefined (reading 'y'): @.x.y"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(nope)]",
+			"error": "Error: jsonPath: nope is not defined: nope"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.constructor)]",
+			"error": "Error: jsonPath: Cannot read properties of [object Object] (reading 'constructor'): @.constructor"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.__proto__)]",
+			"error": "Error: jsonPath: Cannot read properties of [object Object] (reading '__proto__'): @.__proto__"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.constructor)]",
+			"error": "Error: jsonPath: Cannot read properties of x (reading 'constructor'): @.v.constructor"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id())]",
+			"error": "Error: jsonPath: func is not a function. (In 'func(...args)', 'func' is 1): @.id()"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@[@.v])]",
+			"error": "Error: jsonPath: undefined is not an object (evaluating 'Object.hasOwn(subs, ast.name)'): @[@.v]"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@['id'] === 1)].v",
+			"result": [
+				"x"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id ** 2)]",
+			"error": "Error: jsonPath: {\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator] is not a function. (In '{\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator](SafeEval.evalAst(ast.left, subs), () => SafeEval.evalAst(ast.right, subs))', '{\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator]' is undefined): @.id ** 2"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id ?? 1)]",
+			"error": "Error: jsonPath: {\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator] is not a function. (In '{\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator](SafeEval.evalAst(ast.left, subs), () => SafeEval.evalAst(ast.right, subs))', '{\n      \"||\": (a, b) => a || b(),\n      \"&&\": (a, b) => a && b(),\n      \"|\": (a, b) => a | b(),\n      \"^\": (a, b) => a ^ b(),\n      \"&\": (a, b) => a & b(),\n      \"==\": (a, b) => a == b(),\n      \"!=\": (a, b) => a != b(),\n      \"===\": (a, b) => a === b(),\n      \"!==\": (a, b) => a !== b(),\n      \"<\": (a, b) => a < b(),\n      \">\": (a, b) => a > b(),\n      \"<=\": (a, b) => a <= b(),\n      \">=\": (a, b) => a >= b(),\n      \"<<\": (a, b) => a << b(),\n      \">>\": (a, b) => a >> b(),\n      \">>>\": (a, b) => a >>> b(),\n      \"+\": (a, b) => a + b(),\n      \"-\": (a, b) => a - b(),\n      \"*\": (a, b) => a * b(),\n      \"/\": (a, b) => a / b(),\n      \"%\": (a, b) => a % b()\n    }[ast.operator]' is undefined): @.id ?? 1"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(this)]",
+			"error": "Error: jsonPath: Unexpected expression: this"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.id++)]",
+			"error": "Error: jsonPath: Unexpected expression: @.id++"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?((1, 2))]",
+			"error": "Error: jsonPath: Unexpected expression: (1, 2)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.a = 1)]",
+			"error": "Error: jsonPath: Invalid left-hand side in assignment: @.a = 1"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?([1,,2])]",
+			"error": "Error: jsonPath: null is not an object (evaluating 'ast.type'): [1,,2]"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.)]",
+			"error": "Error: Unexpected  at character 5"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(1 +)]",
+			"error": "Error: Expected expression after + at character 3"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?('abc)]",
+			"error": "Error: Unclosed quote after \"abc\" at character 4"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@ ==)]",
+			"error": "Error: Expected expression after == at character 7"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[?(@.v.)]",
+			"error": "Error: Unexpected  at character 7"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[(@.length)]",
+			"error": "TypeError: loc.indexOf(\"? is not a function. (In 'loc.indexOf(\"?(\")', 'loc.indexOf(\"?' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[(-1)]",
+			"error": "TypeError: loc.indexOf(\"? is not a function. (In 'loc.indexOf(\"?(\")', 'loc.indexOf(\"?' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[(null)]",
+			"error": "TypeError: null is not an object (evaluating 'loc.indexOf')"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[(undefined)]",
+			"error": "TypeError: undefined is not an object (evaluating 'loc.indexOf')"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[(true)]",
+			"error": "TypeError: loc.indexOf(\"? is not a function. (In 'loc.indexOf(\"?(\")', 'loc.indexOf(\"?' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[('0')]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[('*')].id",
+			"result": [
+				1,
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.items[('1:')].id",
+			"result": [
+				2,
+				3
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$.data.@foo()",
+			"error": "TypeError: Unknown value type foo"
+		},
+		{
+			"doc": 0,
+			"path": "$.data.@other()",
+			"error": "TypeError: You must supply an otherTypeCallback callback option with the @other() operator."
+		},
+		{
+			"doc": 0,
+			"path": "$~",
+			"error": "TypeError: this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter is not a function. (In 'this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter(function(ea) {\n    return ea && !ea.isParentSelector;\n  })', 'this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "$.data~",
+			"result": [
+				"data"
+			]
+		},
+		{
+			"doc": 0,
+			"path": "constructor",
+			"error": "TypeError: cache[expr].concat is not a function. (In 'cache[expr].concat()', 'cache[expr].concat' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "toString",
+			"error": "TypeError: cache[expr].concat is not a function. (In 'cache[expr].concat()', 'cache[expr].concat' is undefined)"
+		},
+		{
+			"doc": 0,
+			"path": "$.constructor",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$..constructor",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.",
+			"result": [
+				{
+					"data": {
+						"price": 42.5,
+						"items": [
+							{
+								"id": 1,
+								"v": "x"
+							},
+							{
+								"id": 2,
+								"v": "y"
+							},
+							{
+								"id": 3,
+								"v": "z"
+							}
+						],
+						"name": "Tatooine",
+						"flag": true,
+						"none": null
+					},
+					"list": [
+						10,
+						20,
+						30,
+						40,
+						50
+					]
+				}
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$..[0]",
+			"result": [
+				{
+					"id": 1,
+					"v": "x"
+				},
+				10
+			]
+		},
+		{
+			"doc": 0,
+			"path": "$[0]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.list[0][0]",
+			"result": []
+		},
+		{
+			"doc": 0,
+			"path": "$.list.*.length",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.*",
+			"result": [
+				{
+					"1": 4,
+					"~c": 1,
+					"*": 2,
+					"": 3
+				},
+				[
+					[
+						1,
+						2
+					],
+					[
+						3,
+						[
+							4,
+							5
+						]
+					],
+					{
+						"k": [
+							6
+						]
+					},
+					null,
+					"str",
+					0,
+					false,
+					""
+				],
+				"dollar",
+				{
+					"deep": {
+						"deeper": {
+							"value": "found",
+							"list": [
+								{
+									"p": 1.5
+								},
+								{
+									"p": -2
+								}
+							]
+						}
+					}
+				},
+				{
+					"BTC": {
+						"usd": 100000,
+						"eur": 90000
+					},
+					"ETH": {
+						"usd": 3000
+					}
+				},
+				"héllo 😀",
+				{
+					"with space": "ok",
+					"quote'key": "q"
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..*",
+			"result": [
+				{
+					"1": 4,
+					"~c": 1,
+					"*": 2,
+					"": 3
+				},
+				[
+					[
+						1,
+						2
+					],
+					[
+						3,
+						[
+							4,
+							5
+						]
+					],
+					{
+						"k": [
+							6
+						]
+					},
+					null,
+					"str",
+					0,
+					false,
+					""
+				],
+				"dollar",
+				{
+					"deep": {
+						"deeper": {
+							"value": "found",
+							"list": [
+								{
+									"p": 1.5
+								},
+								{
+									"p": -2
+								}
+							]
+						}
+					}
+				},
+				{
+					"BTC": {
+						"usd": 100000,
+						"eur": 90000
+					},
+					"ETH": {
+						"usd": 3000
+					}
+				},
+				"héllo 😀",
+				{
+					"with space": "ok",
+					"quote'key": "q"
+				},
+				4,
+				1,
+				2,
+				3,
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				{
+					"k": [
+						6
+					]
+				},
+				null,
+				"str",
+				0,
+				false,
+				"",
+				1,
+				2,
+				3,
+				[
+					4,
+					5
+				],
+				4,
+				5,
+				[
+					6
+				],
+				6,
+				{
+					"deeper": {
+						"value": "found",
+						"list": [
+							{
+								"p": 1.5
+							},
+							{
+								"p": -2
+							}
+						]
+					}
+				},
+				{
+					"value": "found",
+					"list": [
+						{
+							"p": 1.5
+						},
+						{
+							"p": -2
+						}
+					]
+				},
+				"found",
+				[
+					{
+						"p": 1.5
+					},
+					{
+						"p": -2
+					}
+				],
+				{
+					"p": 1.5
+				},
+				{
+					"p": -2
+				},
+				1.5,
+				-2,
+				{
+					"usd": 100000,
+					"eur": 90000
+				},
+				{
+					"usd": 3000
+				},
+				100000,
+				90000,
+				3000,
+				"ok",
+				"q"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				},
+				{
+					"1": 4,
+					"~c": 1,
+					"*": 2,
+					"": 3
+				},
+				[
+					[
+						1,
+						2
+					],
+					[
+						3,
+						[
+							4,
+							5
+						]
+					],
+					{
+						"k": [
+							6
+						]
+					},
+					null,
+					"str",
+					0,
+					false,
+					""
+				],
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				[
+					4,
+					5
+				],
+				{
+					"k": [
+						6
+					]
+				},
+				[
+					6
+				],
+				null,
+				{
+					"deep": {
+						"deeper": {
+							"value": "found",
+							"list": [
+								{
+									"p": 1.5
+								},
+								{
+									"p": -2
+								}
+							]
+						}
+					}
+				},
+				{
+					"deeper": {
+						"value": "found",
+						"list": [
+							{
+								"p": 1.5
+							},
+							{
+								"p": -2
+							}
+						]
+					}
+				},
+				{
+					"value": "found",
+					"list": [
+						{
+							"p": 1.5
+						},
+						{
+							"p": -2
+						}
+					]
+				},
+				[
+					{
+						"p": 1.5
+					},
+					{
+						"p": -2
+					}
+				],
+				{
+					"p": 1.5
+				},
+				{
+					"p": -2
+				},
+				{
+					"BTC": {
+						"usd": 100000,
+						"eur": 90000
+					},
+					"ETH": {
+						"usd": 3000
+					}
+				},
+				{
+					"usd": 100000,
+					"eur": 90000
+				},
+				{
+					"usd": 3000
+				},
+				{
+					"with space": "ok",
+					"quote'key": "q"
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.[",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				},
+				{
+					"1": 4,
+					"~c": 1,
+					"*": 2,
+					"": 3
+				},
+				[
+					[
+						1,
+						2
+					],
+					[
+						3,
+						[
+							4,
+							5
+						]
+					],
+					{
+						"k": [
+							6
+						]
+					},
+					null,
+					"str",
+					0,
+					false,
+					""
+				],
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				[
+					4,
+					5
+				],
+				{
+					"k": [
+						6
+					]
+				},
+				[
+					6
+				],
+				null,
+				{
+					"deep": {
+						"deeper": {
+							"value": "found",
+							"list": [
+								{
+									"p": 1.5
+								},
+								{
+									"p": -2
+								}
+							]
+						}
+					}
+				},
+				{
+					"deeper": {
+						"value": "found",
+						"list": [
+							{
+								"p": 1.5
+							},
+							{
+								"p": -2
+							}
+						]
+					}
+				},
+				{
+					"value": "found",
+					"list": [
+						{
+							"p": 1.5
+						},
+						{
+							"p": -2
+						}
+					]
+				},
+				[
+					{
+						"p": 1.5
+					},
+					{
+						"p": -2
+					}
+				],
+				{
+					"p": 1.5
+				},
+				{
+					"p": -2
+				},
+				{
+					"BTC": {
+						"usd": 100000,
+						"eur": 90000
+					},
+					"ETH": {
+						"usd": 3000
+					}
+				},
+				{
+					"usd": 100000,
+					"eur": 90000
+				},
+				{
+					"usd": 3000
+				},
+				{
+					"with space": "ok",
+					"quote'key": "q"
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.data",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.price",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[*].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[0]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[-1:]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[1:]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[:2]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[0:0]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[2:0]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[-2]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[-10:2]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[1:100:2]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[?(@ >= 30)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[?(@ == '20')]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[?(@ === '20')]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[(@.length - 2)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[(1)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id % 2)].v",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(!(@.id > 1))]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v > 'x')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v in @)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id >= 2 && @.v != 'z')]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id == 2 ? true : false)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..items[?(@.v.toUpperCase() === 'Z')]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..[?(@.id)]",
+			"error": "Error: jsonPath: Cannot read properties of null (reading 'id'): @.id"
+		},
+		{
+			"doc": 1,
+			"path": "$..v",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..price",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data..id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items.length",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.length == 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@property == 1)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@parentProperty == 'items')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@parent.length === 3)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@root.list[0] === 10)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(typeof @.id === 'number')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(void 0)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id === undefined)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.missing === undefined)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.includes('y'))].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.indexOf('z') === 0)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(['x','z'].includes(@.v))].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.match(/Z/i))].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.split('').length === 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id.toFixed(2) === '2.00')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id + '' === '3')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(x = 2, @.id === x)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id - 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id * 2 > 3)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id / 2 === 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(-@.id < -2)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(+@.v)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(~@.id === -2)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id << 1 === 4)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id | 0)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id & 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id ^ 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id >> 1)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id >>> 0 === 3)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id || 0)].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.nope && @.nope.x)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@string()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@boolean()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@null()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@scalar()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@object()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.*@array()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..*@integer()",
+			"result": [
+				4,
+				1,
+				2,
+				3,
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				-2,
+				100000,
+				90000,
+				3000
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..*@nonFinite()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.name~",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[1]~",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[*]~",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[0].^",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[0]^^",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..id^",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id==2)]^",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data[price,name]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data['price','name']",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$['data']['items'][0]['v']",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$[\"data\"].name",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.`name",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.name.length",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.name[2]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.name[1:3]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.flag.length",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.none.x",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.price.toFixed",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "data.price",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "price",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "..price",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id>1)][?(@.v)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..items[?(@.id)][v]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b']",
+			"result": [
+				{
+					"1": 4,
+					"~c": 1,
+					"*": 2,
+					"": 3
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b']['~c']",
+			"result": [
+				1
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b']['*']",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b'].*",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b']['1']",
+			"result": [
+				4
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b'][1]",
+			"result": [
+				4
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['a.b']['']",
+			"result": [
+				3
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.$",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$['$']",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[*][*]",
+			"result": [
+				1,
+				2,
+				3,
+				[
+					4,
+					5
+				],
+				[
+					6
+				]
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[0][1]",
+			"result": [
+				2
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr..*",
+			"result": [
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				{
+					"k": [
+						6
+					]
+				},
+				null,
+				"str",
+				0,
+				false,
+				"",
+				1,
+				2,
+				3,
+				[
+					4,
+					5
+				],
+				4,
+				5,
+				[
+					6
+				],
+				6
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(@ === null)]",
+			"result": [
+				null
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(@ == 0)]",
+			"result": [
+				0,
+				false,
+				""
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(!@)]",
+			"error": "Error: missing unaryOp argument at character 1"
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(@ && @.length)]",
+			"result": [
+				[
+					1,
+					2
+				],
+				[
+					3,
+					[
+						4,
+						5
+					]
+				],
+				"str"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(@.k)]",
+			"error": "Error: jsonPath: Cannot read properties of null (reading 'k'): @.k"
+		},
+		{
+			"doc": 1,
+			"path": "$.arr[?(@.k[0] === 6)]",
+			"error": "Error: jsonPath: Cannot read properties of undefined (reading '0'): @.k[0] === 6"
+		},
+		{
+			"doc": 1,
+			"path": "$..[?(@ === 5)]",
+			"result": [
+				5
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..[?(@.p < 0)].p",
+			"error": "Error: jsonPath: Cannot read properties of null (reading 'p'): @.p < 0"
+		},
+		{
+			"doc": 1,
+			"path": "$.nested..value",
+			"result": [
+				"found"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.nested.deep.deeper.list[*].p",
+			"result": [
+				1.5,
+				-2
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.prices.*.usd",
+			"result": [
+				100000,
+				3000
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.prices[*][?(@ > 50000)]",
+			"result": [
+				100000,
+				90000
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.prices..usd",
+			"result": [
+				100000,
+				3000
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.prices.*~",
+			"result": [
+				"BTC",
+				"ETH"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.prices[?(@.eur)]~",
+			"result": [
+				"BTC"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.unicode.length",
+			"result": [
+				8
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.unicode[7]",
+			"result": [
+				"\ude00"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.unicode[?(@)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.spaces['with space']",
+			"result": [
+				"ok"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.spaces[*]",
+			"result": [
+				"ok",
+				"q"
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..[?(@property === 'usd')]",
+			"result": [
+				100000,
+				3000
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..[?(@path === \"$['prices']['ETH']\")]",
+			"result": [
+				{
+					"usd": 3000
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.startsWith(/x/))]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.repeat(-1))]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.x.y)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(nope)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.constructor)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.__proto__)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.constructor)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id())]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@[@.v])]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@['id'] === 1)].v",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id ** 2)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id ?? 1)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(this)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.id++)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?((1, 2))]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.a = 1)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?([1,,2])]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(1 +)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?('abc)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@ ==)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[?(@.v.)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[(@.length)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[(-1)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[(null)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[(undefined)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[(true)]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[('0')]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[('*')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.items[('1:')].id",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.@foo()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.data.@other()",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$~",
+			"error": "TypeError: this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter is not a function. (In 'this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter(function(ea) {\n    return ea && !ea.isParentSelector;\n  })', 'this._trace(exprList, json, [\"$\"], currParent, currParentProperty, callback).filter' is undefined)"
+		},
+		{
+			"doc": 1,
+			"path": "$.data~",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "constructor",
+			"error": "TypeError: cache[expr].concat is not a function. (In 'cache[expr].concat()', 'cache[expr].concat' is undefined)"
+		},
+		{
+			"doc": 1,
+			"path": "toString",
+			"error": "TypeError: cache[expr].concat is not a function. (In 'cache[expr].concat()', 'cache[expr].concat' is undefined)"
+		},
+		{
+			"doc": 1,
+			"path": "$.constructor",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$..constructor",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.",
+			"result": [
+				{
+					"a.b": {
+						"1": 4,
+						"~c": 1,
+						"*": 2,
+						"": 3
+					},
+					"arr": [
+						[
+							1,
+							2
+						],
+						[
+							3,
+							[
+								4,
+								5
+							]
+						],
+						{
+							"k": [
+								6
+							]
+						},
+						null,
+						"str",
+						0,
+						false,
+						""
+					],
+					"$": "dollar",
+					"nested": {
+						"deep": {
+							"deeper": {
+								"value": "found",
+								"list": [
+									{
+										"p": 1.5
+									},
+									{
+										"p": -2
+									}
+								]
+							}
+						}
+					},
+					"prices": {
+						"BTC": {
+							"usd": 100000,
+							"eur": 90000
+						},
+						"ETH": {
+							"usd": 3000
+						}
+					},
+					"unicode": "héllo 😀",
+					"spaces": {
+						"with space": "ok",
+						"quote'key": "q"
+					}
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$..[0]",
+			"result": [
+				[
+					1,
+					2
+				],
+				1,
+				3,
+				4,
+				6,
+				{
+					"p": 1.5
+				}
+			]
+		},
+		{
+			"doc": 1,
+			"path": "$[0]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list[0][0]",
+			"result": []
+		},
+		{
+			"doc": 1,
+			"path": "$.list.*.length",
+			"result": []
+		}
+	]
+}

@@ -1,0 +1,870 @@
+{
+ "invalid": [
+  {
+   "src": "",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": " ",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "plain text body",
+   "message": "SyntaxError: Unexpected token 'p', \"plain text body\" is not valid JSON"
+  },
+  {
+   "src": "{",
+   "message": "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "}",
+   "message": "SyntaxError: Unexpected token '}', \"}\" is not valid JSON"
+  },
+  {
+   "src": "[",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "]",
+   "message": "SyntaxError: Unexpected token ']', \"]\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\"",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 4 (line 1 column 5)"
+  },
+  {
+   "src": "{\"a\":",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "{\"a\":1",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 6 (line 1 column 7)"
+  },
+  {
+   "src": "{\"a\":1,",
+   "message": "SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+  },
+  {
+   "src": "{\"a\":1,}",
+   "message": "SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+  },
+  {
+   "src": "[1,]",
+   "message": "SyntaxError: Unexpected token ']', \"[1,]\" is not valid JSON"
+  },
+  {
+   "src": "[1 2]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "{\"a\" 1}",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "{a:1}",
+   "message": "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "{'a':1}",
+   "message": "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "nul",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "tru",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "fals",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "undefined",
+   "message": "SyntaxError: \"undefined\" is not valid JSON"
+  },
+  {
+   "src": "NaN",
+   "message": "SyntaxError: \"NaN\" is not valid JSON"
+  },
+  {
+   "src": "Infinity",
+   "message": "SyntaxError: \"Infinity\" is not valid JSON"
+  },
+  {
+   "src": "[object Object]",
+   "message": "SyntaxError: \"[object Object]\" is not valid JSON"
+  },
+  {
+   "src": "01",
+   "message": "SyntaxError: Unexpected number in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "-",
+   "message": "SyntaxError: No number after minus sign in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "-a",
+   "message": "SyntaxError: No number after minus sign in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "1.",
+   "message": "SyntaxError: Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "1.e5",
+   "message": "SyntaxError: Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "1e",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "1e+",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": ".5",
+   "message": "SyntaxError: Unexpected token '.', \".5\" is not valid JSON"
+  },
+  {
+   "src": "+1",
+   "message": "SyntaxError: Unexpected token '+', \"+1\" is not valid JSON"
+  },
+  {
+   "src": "0x10",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "\"abc",
+   "message": "SyntaxError: Unterminated string in JSON at position 4 (line 1 column 5)"
+  },
+  {
+   "src": "\"a\nb\"",
+   "message": "SyntaxError: Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "\"\\x\"",
+   "message": "SyntaxError: Bad escaped character in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "\"\\u12\"",
+   "message": "SyntaxError: Bad Unicode escape in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "\"\\u12G4\"",
+   "message": "SyntaxError: Bad Unicode escape in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "123 456",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)"
+  },
+  {
+   "src": "{} x",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "[] []",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "\"a\" \"b\"",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)"
+  },
+  {
+   "src": "{\"a\":1}}",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 7 (line 1 column 8)"
+  },
+  {
+   "src": "[1]]",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "\t\n\r {\"a\": nope}",
+   "message": "SyntaxError: Unexpected token 'o', \"\t\n\r {\"a\": nope}\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":1,\"b\":[1,2,{\"c\":true,\"d\":nulx}]}",
+   "message": "SyntaxError: Unexpected token 'x', ...\"ue,\"d\":nulx}]}\" is not valid JSON"
+  },
+  {
+   "src": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "message": "SyntaxError: Unexpected token 'a', \"aaaaaaaaaa\"... is not valid JSON"
+  },
+  {
+   "src": "{\"key\":\"value\",\"other\":\"thing\", oops}",
+   "message": "SyntaxError: Expected double-quoted property name in JSON at position 32 (line 1 column 33)"
+  },
+  {
+   "src": "{\"key\":\"value\",\"other\":\"thing\",\"third\":\"x\" oops}",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 43 (line 1 column 44)"
+  },
+  {
+   "src": "<html><body>Bad Gateway</body></html>",
+   "message": "SyntaxError: Unexpected token '<', \"<html><bod\"... is not valid JSON"
+  },
+  {
+   "src": "Internal Server Error",
+   "message": "SyntaxError: Unexpected token 'I', \"Internal S\"... is not valid JSON"
+  },
+  {
+   "src": "{\n\"a\":\n1,\n\"b\": x\n}",
+   "message": "SyntaxError: Unexpected token 'x', \"{\n\"a\":\n1,\n\"b\": x\n}\" is not valid JSON"
+  },
+  {
+   "src": "[\n1,\n2,\n]",
+   "message": "SyntaxError: Unexpected token ']', \"[\n1,\n2,\n]\" is not valid JSON"
+  },
+  {
+   "src": "é",
+   "message": "SyntaxError: Unexpected token 'é', \"é\" is not valid JSON"
+  },
+  {
+   "src": "\"\u0001\"",
+   "message": "SyntaxError: Bad control character in string literal in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "{\"a\":\"b\" }",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 8 (line 1 column 9)"
+  },
+  {
+   "src": "😀",
+   "message": "SyntaxError: Unexpected token '\ud83d', \"😀\" is not valid JSON"
+  },
+  {
+   "src": "{\"emoji\":\"😀\" x}",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 14 (line 1 column 15)"
+  },
+  {
+   "src": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,x]",
+   "message": "SyntaxError: Unexpected token 'x', ...\",15,16,17,x]\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":01}",
+   "message": "SyntaxError: Unexpected number in JSON at position 6 (line 1 column 7)"
+  },
+  {
+   "src": "[-]",
+   "message": "SyntaxError: No number after minus sign in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "[1e]",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "[1.]",
+   "message": "SyntaxError: Unterminated fractional number in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "{\"a\":\"\\uD800\"} z",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 15 (line 1 column 16)"
+  },
+  {
+   "src": "\"\\",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "[\"a\",]",
+   "message": "SyntaxError: Unexpected token ']', \"[\"a\",]\" is not valid JSON"
+  },
+  {
+   "src": "{,}",
+   "message": "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "{\"a\",}",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 4 (line 1 column 5)"
+  },
+  {
+   "src": "[,1]",
+   "message": "SyntaxError: Unexpected token ',', \"[,1]\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":1 \"b\":2}",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 7 (line 1 column 8)"
+  },
+  {
+   "src": "{\"a\"::1}",
+   "message": "SyntaxError: Unexpected token ':', \"{\"a\"::1}\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":1}\u0000",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 7 (line 1 column 8)"
+  },
+  {
+   "src": " {}",
+   "message": "SyntaxError: Unexpected token ' ', \" {}\" is not valid JSON"
+  },
+  {
+   "src": "﻿{}",
+   "message": "SyntaxError: Unexpected token '﻿', \"﻿{}\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":tru}",
+   "message": "SyntaxError: Unexpected token '}', \"{\"a\":tru}\" is not valid JSON"
+  },
+  {
+   "src": "{\"a\":t}",
+   "message": "SyntaxError: Unexpected token '}', \"{\"a\":t}\" is not valid JSON"
+  },
+  {
+   "src": "[true false]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 6 (line 1 column 7)"
+  },
+  {
+   "src": "{\"\":1,\"x\":}",
+   "message": "SyntaxError: Unexpected token '}', \"{\"\":1,\"x\":}\" is not valid JSON"
+  },
+  {
+   "src": "-0.",
+   "message": "SyntaxError: Unterminated fractional number in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "-01",
+   "message": "SyntaxError: Unexpected number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "1E",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "2e-",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "[01]",
+   "message": "SyntaxError: Unexpected number in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "123abc",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "12345678901234567890x",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 20 (line 1 column 21)"
+  },
+  {
+   "src": "[1",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 2 (line 1 column 3)"
+  },
+  {
+   "src": "[1,",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "{\"a\":1,\"b\"",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 10 (line 1 column 11)"
+  },
+  {
+   "src": "\"",
+   "message": "SyntaxError: Unterminated string in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "\"\\u12",
+   "message": "SyntaxError: Bad Unicode escape in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "\"\\u",
+   "message": "SyntaxError: Bad Unicode escape in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "{\n\"a\" 1}",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 6 (line 2 column 5)"
+  },
+  {
+   "src": "{\r\n\"a\" 1}",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 7 (line 2 column 5)"
+  },
+  {
+   "src": "[\n\n1 2]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 5 (line 3 column 3)"
+  },
+  {
+   "src": "{\r\"a\" 1}",
+   "message": "SyntaxError: Expected ':' after property name in JSON at position 6 (line 2 column 5)"
+  },
+  {
+   "src": "[  1 2]",
+   "message": "SyntaxError: Unexpected token ' ', \"[  1 2]\" is not valid JSON"
+  },
+  {
+   "src": "[1,\n 2\n 3]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 8 (line 3 column 2)"
+  },
+  {
+   "src": "\"a \" 1",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "[\"\\u0041\" 1]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 10 (line 1 column 11)"
+  },
+  {
+   "src": "[1e5 x]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "{\"a\":1}\n\n x",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 10 (line 3 column 2)"
+  },
+  {
+   "src": "[nulll]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "[truex]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "{\"a\" : tru",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "  ",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "\n",
+   "message": "SyntaxError: Unexpected end of JSON input"
+  },
+  {
+   "src": "{\"a\":[1,2,3,4,5,6,7,8,9,0]} trailing",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 28 (line 1 column 29)"
+  },
+  {
+   "src": "[\"aaaaaaaaaaaaaaaaaaaa\", x, \"bbbbbbbbbbbbbbbbbbbbbbbbbbbb\"]",
+   "message": "SyntaxError: Unexpected token 'x', ...\"aaaaaaa\", x, \"bbbbbb\"... is not valid JSON"
+  },
+  {
+   "src": "[\"\\uD83D\\uDE00\", x]",
+   "message": "SyntaxError: Unexpected token 'x', \"[\"\\uD83D\\uDE00\", x]\" is not valid JSON"
+  },
+  {
+   "src": "0123",
+   "message": "SyntaxError: Unexpected number in JSON at position 1 (line 1 column 2)"
+  },
+  {
+   "src": "[-0x1]",
+   "message": "SyntaxError: Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "src": "{\"a\":-}",
+   "message": "SyntaxError: No number after minus sign in JSON at position 6 (line 1 column 7)"
+  },
+  {
+   "src": "{\"a\":1.5.5}",
+   "message": "SyntaxError: Expected ',' or '}' after property value in JSON at position 8 (line 1 column 9)"
+  },
+  {
+   "src": "1.5e5.5",
+   "message": "SyntaxError: Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "[1.5e]",
+   "message": "SyntaxError: Exponent part is missing a number in JSON at position 5 (line 1 column 6)"
+  },
+  {
+   "src": "\"\\ud800\\u\"",
+   "message": "SyntaxError: Bad Unicode escape in JSON at position 9 (line 1 column 10)"
+  },
+  {
+   "src": "xxxxxxxxxxxxxxxxxxxxx",
+   "message": "SyntaxError: Unexpected token 'x', \"xxxxxxxxxx\"... is not valid JSON"
+  },
+  {
+   "src": "xxxxxxxxxxxxxxxxxxxx",
+   "message": "SyntaxError: Unexpected token 'x', \"xxxxxxxxxxxxxxxxxxxx\" is not valid JSON"
+  },
+  {
+   "src": "{\"abcdefghij\":x}",
+   "message": "SyntaxError: Unexpected token 'x', \"{\"abcdefghij\":x}\" is not valid JSON"
+  },
+  {
+   "src": "yyyyyyyyy😀zzzzzzzzzzq",
+   "message": "SyntaxError: Unexpected token 'y', \"yyyyyyyyy\ud83d\"... is not valid JSON"
+  }
+ ],
+ "valid": [
+  {
+   "src": "{}",
+   "out": "{}",
+   "pretty": "{}"
+  },
+  {
+   "src": "[]",
+   "out": "[]",
+   "pretty": "[]"
+  },
+  {
+   "src": "null",
+   "out": "null",
+   "pretty": "null"
+  },
+  {
+   "src": "true",
+   "out": "true",
+   "pretty": "true"
+  },
+  {
+   "src": "false",
+   "out": "false",
+   "pretty": "false"
+  },
+  {
+   "src": "0",
+   "out": "0",
+   "pretty": "0"
+  },
+  {
+   "src": "-0",
+   "out": "0",
+   "pretty": "0"
+  },
+  {
+   "src": "1.0",
+   "out": "1",
+   "pretty": "1"
+  },
+  {
+   "src": "1e21",
+   "out": "1e+21",
+   "pretty": "1e+21"
+  },
+  {
+   "src": "1e-7",
+   "out": "1e-7",
+   "pretty": "1e-7"
+  },
+  {
+   "src": "1E+21",
+   "out": "1e+21",
+   "pretty": "1e+21"
+  },
+  {
+   "src": "123456789.123456789",
+   "out": "123456789.12345679",
+   "pretty": "123456789.12345679"
+  },
+  {
+   "src": "12345678901234567890",
+   "out": "12345678901234567000",
+   "pretty": "12345678901234567000"
+  },
+  {
+   "src": "5e-324",
+   "out": "5e-324",
+   "pretty": "5e-324"
+  },
+  {
+   "src": "1.7976931348623157e308",
+   "out": "1.7976931348623157e+308",
+   "pretty": "1.7976931348623157e+308"
+  },
+  {
+   "src": "2e308",
+   "out": "null",
+   "pretty": "null"
+  },
+  {
+   "src": "-2e308",
+   "out": "null",
+   "pretty": "null"
+  },
+  {
+   "src": "0.1",
+   "out": "0.1",
+   "pretty": "0.1"
+  },
+  {
+   "src": "0.30000000000000004",
+   "out": "0.30000000000000004",
+   "pretty": "0.30000000000000004"
+  },
+  {
+   "src": "100",
+   "out": "100",
+   "pretty": "100"
+  },
+  {
+   "src": "1e2",
+   "out": "100",
+   "pretty": "100"
+  },
+  {
+   "src": "1.5e-10",
+   "out": "1.5e-10",
+   "pretty": "1.5e-10"
+  },
+  {
+   "src": "123e-20",
+   "out": "1.23e-18",
+   "pretty": "1.23e-18"
+  },
+  {
+   "src": "4.35",
+   "out": "4.35",
+   "pretty": "4.35"
+  },
+  {
+   "src": "0.000001",
+   "out": "0.000001",
+   "pretty": "0.000001"
+  },
+  {
+   "src": "0.0000001",
+   "out": "1e-7",
+   "pretty": "1e-7"
+  },
+  {
+   "src": "1234567890123456789012",
+   "out": "1.2345678901234568e+21",
+   "pretty": "1.2345678901234568e+21"
+  },
+  {
+   "src": "9007199254740993",
+   "out": "9007199254740992",
+   "pretty": "9007199254740992"
+  },
+  {
+   "src": "{\"b\":1,\"2\":\"two\",\"1\":\"one\",\"a\":{\"10\":1,\"9\":2,\"x\":3},\"4294967295\":5,\"4294967294\":6,\"01\":7,\"-1\":8,\"1.5\":9,\"0\":10}",
+   "out": "{\"0\":10,\"1\":\"one\",\"2\":\"two\",\"4294967294\":6,\"b\":1,\"a\":{\"9\":2,\"10\":1,\"x\":3},\"4294967295\":5,\"01\":7,\"-1\":8,\"1.5\":9}",
+   "pretty": "{\n  \"0\": 10,\n  \"1\": \"one\",\n  \"2\": \"two\",\n  \"4294967294\": 6,\n  \"b\": 1,\n  \"a\": {\n    \"9\": 2,\n    \"10\": 1,\n    \"x\": 3\n  },\n  \"4294967295\": 5,\n  \"01\": 7,\n  \"-1\": 8,\n  \"1.5\": 9\n}"
+  },
+  {
+   "src": "{\"a\":1,\"b\":2,\"a\":3}",
+   "out": "{\"a\":3,\"b\":2}",
+   "pretty": "{\n  \"a\": 3,\n  \"b\": 2\n}"
+  },
+  {
+   "src": "{\"1\":1,\"1\":2}",
+   "out": "{\"1\":2}",
+   "pretty": "{\n  \"1\": 2\n}"
+  },
+  {
+   "src": "{\"__proto__\":1,\"constructor\":2}",
+   "out": "{\"__proto__\":1,\"constructor\":2}",
+   "pretty": "{\n  \"__proto__\": 1,\n  \"constructor\": 2\n}"
+  },
+  {
+   "src": "\"line\\nbreak\\u0001\\u2028\\u001f\\u007f\\u0080\\b\\f\\t\\r\\\\\\/\\\"\"",
+   "out": "\"line\\nbreak\\u0001 \\u001f\\b\\f\\t\\r\\\\/\\\"\"",
+   "pretty": "\"line\\nbreak\\u0001 \\u001f\\b\\f\\t\\r\\\\/\\\"\""
+  },
+  {
+   "src": "\"\\uD83D\\uDE00\"",
+   "out": "\"😀\"",
+   "pretty": "\"😀\""
+  },
+  {
+   "src": "\"\\uD800\"",
+   "out": "\"\\ud800\"",
+   "pretty": "\"\\ud800\""
+  },
+  {
+   "src": "\"\\uDC00x\"",
+   "out": "\"\\udc00x\"",
+   "pretty": "\"\\udc00x\""
+  },
+  {
+   "src": "\"\\uDBFF\\uDFFF\"",
+   "out": "\"􏿿\"",
+   "pretty": "\"􏿿\""
+  },
+  {
+   "src": "\"😀é\"",
+   "out": "\"😀é\"",
+   "pretty": "\"😀é\""
+  },
+  {
+   "src": " \t\n\r[1, 2 ,3] ",
+   "out": "[1,2,3]",
+   "pretty": "[\n  1,\n  2,\n  3\n]"
+  },
+  {
+   "src": "[[[[[]]]]]",
+   "out": "[[[[[]]]]]",
+   "pretty": "[\n  [\n    [\n      [\n        []\n      ]\n    ]\n  ]\n]"
+  },
+  {
+   "src": "{\"a\":{\"b\":{\"c\":[1,{\"d\":null}]}}}",
+   "out": "{\"a\":{\"b\":{\"c\":[1,{\"d\":null}]}}}",
+   "pretty": "{\n  \"a\": {\n    \"b\": {\n      \"c\": [\n        1,\n        {\n          \"d\": null\n        }\n      ]\n    }\n  }\n}"
+  },
+  {
+   "src": "\"\"",
+   "out": "\"\"",
+   "pretty": "\"\""
+  },
+  {
+   "src": "[1.10, 2.200, 3e0, -4.5E-1]",
+   "out": "[1.1,2.2,3,-0.45]",
+   "pretty": "[\n  1.1,\n  2.2,\n  3,\n  -0.45\n]"
+  },
+  {
+   "src": "{\"\":\"\",\" \":\" \"}",
+   "out": "{\"\":\"\",\" \":\" \"}",
+   "pretty": "{\n  \"\": \"\",\n  \" \": \" \"\n}"
+  },
+  {
+   "src": "[1e400]",
+   "out": "[null]",
+   "pretty": "[\n  null\n]"
+  },
+  {
+   "src": "[-1e-400]",
+   "out": "[0]",
+   "pretty": "[\n  0\n]"
+  },
+  {
+   "src": "0.1e1",
+   "out": "1",
+   "pretty": "1"
+  },
+  {
+   "src": "1e+0",
+   "out": "1",
+   "pretty": "1"
+  },
+  {
+   "src": "[255, 256, 65535, 4294967296, 1e15, 1e16, 1e17, 123456789012345680000]",
+   "out": "[255,256,65535,4294967296,1000000000000000,10000000000000000,100000000000000000,123456789012345680000]",
+   "pretty": "[\n  255,\n  256,\n  65535,\n  4294967296,\n  1000000000000000,\n  10000000000000000,\n  100000000000000000,\n  123456789012345680000\n]"
+  },
+  {
+   "src": "{\"9\":1,\"10\":2,\"8\":3,\"x\":0,\"0\":4}",
+   "out": "{\"0\":4,\"8\":3,\"9\":1,\"10\":2,\"x\":0}",
+   "pretty": "{\n  \"0\": 4,\n  \"8\": 3,\n  \"9\": 1,\n  \"10\": 2,\n  \"x\": 0\n}"
+  }
+ ],
+ "numbers": [
+  {
+   "bits": "0000000000000000",
+   "out": "0"
+  },
+  {
+   "bits": "0000000000000080",
+   "out": "0"
+  },
+  {
+   "bits": "000000000000f03f",
+   "out": "1"
+  },
+  {
+   "bits": "000000000000f0bf",
+   "out": "-1"
+  },
+  {
+   "bits": "9a9999999999b93f",
+   "out": "0.1"
+  },
+  {
+   "bits": "000000000000e03f",
+   "out": "0.5"
+  },
+  {
+   "bits": "555555555555d53f",
+   "out": "0.3333333333333333"
+  },
+  {
+   "bits": "555555555555e53f",
+   "out": "0.6666666666666666"
+  },
+  {
+   "bits": "50efe2d6e41a4b44",
+   "out": "1e+21"
+  },
+  {
+   "bits": "48afbc9af2d77a3e",
+   "out": "1e-7"
+  },
+  {
+   "bits": "8dedb5a0f7c6b03e",
+   "out": "0.000001"
+  },
+  {
+   "bits": "8e8b14c282b0363c",
+   "out": "1.23e-18"
+  },
+  {
+   "bits": "0100000000000000",
+   "out": "5e-324"
+  },
+  {
+   "bits": "ffffffffffffef7f",
+   "out": "1.7976931348623157e+308"
+  },
+  {
+   "bits": "0000000000004043",
+   "out": "9007199254740992"
+  },
+  {
+   "bits": "08f6c28e44bb5044",
+   "out": "1.2345678901234568e+21"
+  },
+  {
+   "bits": "0000000000005940",
+   "out": "100"
+  },
+  {
+   "bits": "7dc39425ad49b254",
+   "out": "1e+100"
+  },
+  {
+   "bits": "6666666666661140",
+   "out": "4.35"
+  },
+  {
+   "bits": "8dedb5a0f7c6b03e",
+   "out": "0.000001"
+  },
+  {
+   "bits": "48afbc9af2d77a3e",
+   "out": "1e-7"
+  },
+  {
+   "bits": "756b7e54346f9d41",
+   "out": "123456789.12345679"
+  },
+  {
+   "bits": "00000000008893c0",
+   "out": "-1250"
+  },
+  {
+   "bits": "0000000000004043",
+   "out": "9007199254740992"
+  },
+  {
+   "bits": "000000000000f043",
+   "out": "18446744073709552000"
+  },
+  {
+   "bits": "408cb5781daf1544",
+   "out": "100000000000000000000"
+  },
+  {
+   "bits": "92d54d06cff08044",
+   "out": "1e+22"
+  },
+  {
+   "bits": "343333333333d33f",
+   "out": "0.30000000000000004"
+  },
+  {
+   "bits": "14ae47e17a14f03f",
+   "out": "1.005"
+  },
+  {
+   "bits": "60764f1e165a3940",
+   "out": "25.3519"
+  },
+  {
+   "bits": "4cce61e3a79de43d",
+   "out": "1.5e-10"
+  }
+ ]
+}
