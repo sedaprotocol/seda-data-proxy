@@ -741,6 +741,62 @@ describe("createLighterWS", () => {
 		await Effect.runPromise(Fiber.interrupt(fiber));
 	});
 
+	it("spreads subscribes on open over the burst window", async () => {
+		const { fiber } = await Effect.runPromise(
+			startService(
+				{
+					...baseConfig,
+					maxBurst: 3,
+					maxBurstWindow: Duration.millis(60),
+				},
+				[1, 2, 3, 4, 5, 6, 7],
+			),
+		);
+		await flush();
+		const ws = FakeWebSocket.instances[0];
+		ws.triggerOpen();
+		await flush();
+		expect(ws.sent).toEqual(
+			[1, 2, 3].map((id) => buildSubscribeFrame(id, "ticker")),
+		);
+
+		await new Promise<void>((r) => setTimeout(r, 150));
+		expect(ws.sent).toEqual(
+			[1, 2, 3, 4, 5, 6, 7].map((id) => buildSubscribeFrame(id, "ticker")),
+		);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
+	it("counts pong replies against the message budget", async () => {
+		const { ws: service, fiber } = await Effect.runPromise(
+			startService({
+				...baseConfig,
+				maxMessages: 2,
+				maxMessagesWindow: Duration.millis(100),
+			}),
+		);
+		await flush();
+		const ws = FakeWebSocket.instances[0];
+		ws.triggerOpen();
+		await flush();
+
+		ws.triggerMessage(JSON.stringify({ type: "ping" }));
+		ws.triggerMessage(JSON.stringify({ type: "ping" }));
+		await Effect.runPromise(service.subscribe([1]));
+		await flush();
+		expect(ws.sent).toEqual([PONG_FRAME, PONG_FRAME]);
+
+		await new Promise<void>((r) => setTimeout(r, 130));
+		expect(ws.sent).toEqual([
+			PONG_FRAME,
+			PONG_FRAME,
+			buildSubscribeFrame(1, "ticker"),
+		]);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
 	it("paces outbound frames to stay under maxMessages per maxMessagesWindow", async () => {
 		const { fiber } = await Effect.runPromise(
 			startService(

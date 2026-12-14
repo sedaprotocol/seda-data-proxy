@@ -1,4 +1,5 @@
 import {
+	Clock,
 	Deferred,
 	Duration,
 	Effect,
@@ -17,6 +18,7 @@ import {
 } from "../../services/socket-health";
 import { forkInboundControl } from "./inbound-control";
 import type { PriceCache } from "./price-cache";
+import { SendRateLimiter, type SendRateWindow } from "./send-rate-limiter";
 import { recordTickHandle } from "./tick-metrics";
 
 type OutboundMessageType = "subscribe" | "unsubscribe";
@@ -24,6 +26,9 @@ type OutboundMessageType = "subscribe" | "unsubscribe";
 type OutboundMessage = {
 	frame: string;
 	type: OutboundMessageType;
+	/** Socket generation the frame was queued for. A frame left over from an
+	 * earlier socket is dropped; `handleOpen` queues the desired keys again. */
+	generation: number;
 };
 
 export interface ReconnectBackoffConfig {
@@ -79,7 +84,22 @@ export interface VenueWSConfig extends ReconnectBackoffConfig {
 	wsUrl: string;
 	maxMessages: number;
 	maxMessagesWindow: Duration.Duration;
+	/** Optional short-window cap so a reconnect does not send every
+	 * subscribe at once. Needs `maxBurstWindow`. */
+	maxBurst?: number;
+	maxBurstWindow?: Duration.Duration;
 }
+
+/** Rate windows that every outbound frame, paced or not, counts against. */
+export const sendRateWindows = (config: VenueWSConfig): SendRateWindow[] => {
+	const windows: SendRateWindow[] = [
+		{ limit: config.maxMessages, window: config.maxMessagesWindow },
+	];
+	if (config.maxBurst !== undefined && config.maxBurstWindow !== undefined) {
+		windows.push({ limit: config.maxBurst, window: config.maxBurstWindow });
+	}
+	return windows;
+};
 
 export interface CreateVenueWSParams<TKey, TFrame> {
 	venue: string;
@@ -124,7 +144,8 @@ export const createVenueWS = <TKey, TFrame>(
 			parseInboundFrame,
 			seed,
 		} = params;
-		const { name, wsUrl, maxMessages, maxMessagesWindow } = config;
+		const { name, wsUrl } = config;
+		const limiter = new SendRateLimiter(sendRateWindows(config));
 		const reconnectSchedule =
 			params.reconnectSchedule ?? defaultReconnectSchedule(config);
 
@@ -143,6 +164,8 @@ export const createVenueWS = <TKey, TFrame>(
 		});
 		const desiredKeys = MutableHashMap.empty<TKey, true>();
 		let currentWS: WebSocket | null = null;
+		// Bumped on every open and close so queued frames know their socket.
+		let generation = 0;
 		let unhealthy = false;
 		// A close before the first open must not cancel a seed that subscribe
 		// already started; there is no reconnect yet to start it again.
@@ -188,7 +211,7 @@ export const createVenueWS = <TKey, TFrame>(
 		};
 
 		const enqueue = (frame: string, type: OutboundMessageType) =>
-			Queue.offer(outbound, { frame, type }).pipe(Effect.asVoid);
+			Queue.offer(outbound, { frame, type, generation }).pipe(Effect.asVoid);
 
 		const enqueueFrames = (
 			frames: string | string[],
@@ -225,6 +248,8 @@ export const createVenueWS = <TKey, TFrame>(
 				if (ws === null || ws.readyState !== WebSocket.OPEN) return;
 				try {
 					ws.send(frame);
+					// Not paced, but the venue counts it, so paced frames must too.
+					limiter.record(yield* Clock.currentTimeMillis);
 					yield* incrementMessagesSent(type);
 				} catch (err) {
 					yield* closeOnSendFailure(ws, err, type);
@@ -237,42 +262,45 @@ export const createVenueWS = <TKey, TFrame>(
 				yield* Effect.logWarning(`${venue} WS resubscribing stale keys`, {
 					keys,
 				});
-				const unsubscribe = buildUnsubscribeFrame(keys);
-				const subscribe = buildSubscribeFrame(keys);
-				for (const frame of Array.isArray(unsubscribe)
-					? unsubscribe
-					: [unsubscribe]) {
-					yield* sendImmediate(frame, "unsubscribe");
-				}
-				for (const frame of Array.isArray(subscribe)
-					? subscribe
-					: [subscribe]) {
-					yield* sendImmediate(frame, "subscribe");
-				}
+				// Queued, not sent directly: a run of order book gaps must not
+				// break the venue's message limit.
+				yield* enqueueFrames(buildUnsubscribeFrame(keys), "unsubscribe");
+				yield* enqueueFrames(buildSubscribeFrame(keys), "subscribe");
 			});
 
-		const sendOutbound = ({ frame, type }: OutboundMessage) =>
+		const isStale = (message: OutboundMessage) =>
+			message.generation !== generation ||
+			currentWS === null ||
+			currentWS.readyState !== WebSocket.OPEN;
+
+		// One frame at a time, in queue order, waiting until it fits every rate
+		// window. The log outlives reconnects, so a reconnect cannot reset the
+		// budget the venue is still counting.
+		const sendOutbound = (message: OutboundMessage) =>
 			Effect.gen(function* () {
-				const ws = currentWS;
-				if (ws === null || ws.readyState !== WebSocket.OPEN) {
-					// Drop; handleOpen re-enqueues current desiredKeys on reconnect.
-					return;
+				// Drop; handleOpen re-enqueues current desiredKeys on reconnect.
+				if (isStale(message)) return;
+				let now = yield* Clock.currentTimeMillis;
+				let wait = limiter.delayMs(now);
+				while (wait > 0) {
+					yield* Effect.sleep(Duration.millis(wait));
+					if (isStale(message)) return;
+					now = yield* Clock.currentTimeMillis;
+					wait = limiter.delayMs(now);
 				}
+				const ws = currentWS;
+				if (ws === null) return;
 				try {
-					ws.send(frame);
-					yield* incrementMessagesSent(type);
-					// Hold the concurrency slot for the rate-limit window so at most
-					// maxMessages frames leave per maxMessagesWindow.
-					yield* Effect.sleep(maxMessagesWindow);
+					ws.send(message.frame);
+					limiter.record(now);
+					yield* incrementMessagesSent(message.type);
 				} catch (err) {
 					yield* closeOnSendFailure(ws, err, "send");
 				}
 			});
 
 		const sendLoop = Stream.fromQueue(outbound).pipe(
-			Stream.mapEffect(sendOutbound, {
-				concurrency: maxMessages,
-			}),
+			Stream.mapEffect(sendOutbound),
 			Stream.runDrain,
 		);
 
@@ -312,6 +340,7 @@ export const createVenueWS = <TKey, TFrame>(
 				unhealthy = false;
 				socketWatch.connected();
 				currentWS = ws;
+				generation += 1;
 				const keys = desiredKeyList();
 				if (keys.length > 0) {
 					yield* enqueueFrames(buildSubscribeFrame(keys), "subscribe");
@@ -325,6 +354,7 @@ export const createVenueWS = <TKey, TFrame>(
 				unhealthy = true;
 				socketWatch.disconnected();
 				currentWS = null;
+				generation += 1;
 				if (opened && seed !== undefined) {
 					const keys = desiredKeyList();
 					if (keys.length > 0) yield* seed.stop(keys);

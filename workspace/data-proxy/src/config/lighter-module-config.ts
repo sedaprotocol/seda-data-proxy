@@ -15,9 +15,15 @@ export const LighterModuleConfigSchema = v.strictObject({
 	...tickerModuleBaseFields({
 		// ?readonly=true avoids geo-restriction on the public stream.
 		wsUrl: "wss://mainnet.zklighter.elliot.ai/stream?readonly=true",
-		// Lighter allows 200 client WS messages per minute.
+		// Lighter allows 200 client WS messages per minute and 50 in flight,
+		// counted per IP. Replicas that share an egress IP share this budget:
+		// lower maxMessages to about 180 / replicas for those deployments.
 		maxMessages: 180,
 		maxMessagesWindow: "1 minute",
+		// Spread the subscribes sent on (re)connect so they never pile up past
+		// the in-flight cap.
+		maxBurst: 20,
+		maxBurstWindow: "1 second",
 	}),
 	// Lighter closes a connection with no client frames for 2 minutes;
 	// ping on a shorter cadence.

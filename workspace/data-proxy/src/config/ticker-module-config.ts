@@ -14,11 +14,30 @@ const durationField = (defaultValue: string, invalidMessage: string) =>
 		),
 	);
 
+const optionalDurationField = (
+	defaultValue: string | undefined,
+	invalidMessage: string,
+) =>
+	v.pipe(
+		v.optional(v.union([v.number(), v.string()]), defaultValue),
+		v.transform((value) =>
+			value === undefined
+				? undefined
+				: Option.getOrThrowWith(
+						Duration.decodeUnknown(value),
+						() => new Error(invalidMessage),
+					),
+		),
+	);
+
 /** Shared fields for public ticker modules. */
 export const tickerModuleBaseFields = (defaults: {
 	wsUrl: string;
 	maxMessages: number;
 	maxMessagesWindow: string;
+	/** Short-window cap on top of maxMessages. Omit for no burst cap. */
+	maxBurst?: number;
+	maxBurstWindow?: string;
 }) => ({
 	name: v.string(),
 	wsUrl: v.optional(v.string(), defaults.wsUrl),
@@ -31,6 +50,14 @@ export const tickerModuleBaseFields = (defaults: {
 	maxMessagesWindow: durationField(
 		defaults.maxMessagesWindow,
 		"Invalid maxMessagesWindow duration",
+	),
+	maxBurst: v.optional(
+		v.pipe(v.number(), v.minValue(1, "maxBurst must be at least 1")),
+		defaults.maxBurst,
+	),
+	maxBurstWindow: optionalDurationField(
+		defaults.maxBurstWindow,
+		"Invalid maxBurstWindow duration",
 	),
 	reconnectMaxBackoff: durationField(
 		"30 seconds",

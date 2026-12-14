@@ -36,6 +36,8 @@ const startClient = (options?: {
 	keepaliveInterval?: Duration.Duration;
 	maxMessages?: number;
 	maxMessagesWindow?: Duration.Duration;
+	maxBurst?: number;
+	maxBurstWindow?: Duration.Duration;
 	reconnectSchedule?: Schedule.Schedule<unknown, unknown, never>;
 	preSubscribed?: string[];
 	health?: SocketHealthRegistry;
@@ -62,6 +64,8 @@ const startClient = (options?: {
 				wsUrl: "wss://example.test/ws",
 				maxMessages: options?.maxMessages ?? 5,
 				maxMessagesWindow: options?.maxMessagesWindow ?? Duration.seconds(1),
+				maxBurst: options?.maxBurst,
+				maxBurstWindow: options?.maxBurstWindow,
 				reconnectMaxBackoff: Duration.seconds(30),
 				reconnectStableThreshold: Duration.seconds(30),
 			},
@@ -518,6 +522,75 @@ describe("createVenueWS", () => {
 
 		await new Promise<void>((r) => setTimeout(r, 80));
 		expect(ws.sent.length).toBe(4);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
+	it("caps bursts and keeps queue order", async () => {
+		const { ws: service, fiber } = await Effect.runPromise(
+			startClient({
+				preSubscribed: [],
+				maxMessages: 10,
+				maxMessagesWindow: Duration.seconds(1),
+				maxBurst: 2,
+				maxBurstWindow: Duration.millis(60),
+			}),
+		);
+		await flush();
+		const ws = FakeWebSocket.instances[0];
+		ws.triggerOpen();
+		await flush();
+
+		for (const key of ["BTC", "ETH", "SOL", "DOGE", "XRP"]) {
+			await Effect.runPromise(service.subscribe([key]));
+		}
+		await flush();
+		expect(ws.sent.length).toBe(2);
+
+		await new Promise<void>((r) => setTimeout(r, 90));
+		expect(ws.sent.length).toBe(4);
+
+		await new Promise<void>((r) => setTimeout(r, 60));
+		expect(ws.sent.map((raw) => parseControl(raw).keys[0])).toEqual([
+			"BTC",
+			"ETH",
+			"SOL",
+			"DOGE",
+			"XRP",
+		]);
+
+		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+
+	it("keeps the message budget across a reconnect", async () => {
+		const { ws: service, fiber } = await Effect.runPromise(
+			startClient({
+				preSubscribed: [],
+				maxMessages: 2,
+				maxMessagesWindow: Duration.millis(150),
+				reconnectSchedule: Schedule.spaced(Duration.millis(1)),
+			}),
+		);
+		await flush();
+		const first = FakeWebSocket.instances[0];
+		first.triggerOpen();
+		await flush();
+		await Effect.runPromise(service.subscribe(["BTC"]));
+		await Effect.runPromise(service.subscribe(["ETH"]));
+		await flush();
+		expect(first.sent.length).toBe(2);
+
+		first.triggerClose(1012, "server shutting down");
+		const second = await waitForSocket(1);
+		second.triggerOpen();
+		await flush();
+		// The venue still counts the two frames sent on the first socket.
+		expect(second.sent).toEqual([]);
+
+		await new Promise<void>((r) => setTimeout(r, 200));
+		expect(second.sent.map(parseControl)).toEqual([
+			{ op: "subscribe", keys: ["BTC", "ETH"] },
+		]);
 
 		await Effect.runPromise(Fiber.interrupt(fiber));
 	});
