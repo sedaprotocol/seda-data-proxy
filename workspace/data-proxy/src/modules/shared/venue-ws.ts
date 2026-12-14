@@ -95,25 +95,24 @@ type Gate = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
  * permit until one window after it ran.
  */
 const makeGate = (permits: number, window: Duration.Duration) =>
-	Effect.map(
-		Effect.makeSemaphore(permits),
-		(semaphore): Gate =>
-			(effect) =>
-				Effect.uninterruptibleMask((restore) =>
-					Effect.zipRight(
-						restore(semaphore.take(1)),
-						restore(effect).pipe(
-							Effect.ensuring(
-								Effect.forkDaemon(
-									Effect.sleep(window).pipe(
-										Effect.zipRight(semaphore.release(1)),
-									),
-								),
-							),
-						),
-					),
-				),
-	);
+	Effect.gen(function* () {
+		const semaphore = yield* Effect.makeSemaphore(permits);
+		const releaseAfterWindow = Effect.forkDaemon(
+			Effect.sleep(window).pipe(Effect.zipRight(semaphore.release(1))),
+		);
+		const gate: Gate = (effect) =>
+			// Waiting for a permit stays interruptible; once taken, it is
+			// always handed back.
+			Effect.uninterruptibleMask((restore) =>
+				Effect.gen(function* () {
+					yield* restore(semaphore.take(1));
+					return yield* restore(effect).pipe(
+						Effect.ensuring(releaseAfterWindow),
+					);
+				}),
+			);
+		return gate;
+	});
 
 /** The venue's message limit, plus the burst limit when one is configured. */
 export const makeSendGate = (config: VenueWSConfig) =>
@@ -126,7 +125,8 @@ export const makeSendGate = (config: VenueWSConfig) =>
 			return messages;
 		}
 		const burst = yield* makeGate(config.maxBurst, config.maxBurstWindow);
-		return ((effect) => messages(burst(effect))) as Gate;
+		const both: Gate = (effect) => messages(burst(effect));
+		return both;
 	});
 
 export interface CreateVenueWSParams<TKey, TFrame> {
