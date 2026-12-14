@@ -932,7 +932,7 @@ describe("parseConfig", () => {
 			if (module.type !== "okx") {
 				throw new Error(`expected okx, got ${module.type}`);
 			}
-			expect(module.wsUrl).toBe("wss://ws.okx.com:8443/ws/v5/public");
+			expect(module.wsUrl).toBe("wss://ws.okx.com/ws/v5/public");
 		});
 
 		it("rejects duplicate module names", () => {

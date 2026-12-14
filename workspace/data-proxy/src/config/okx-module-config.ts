@@ -9,7 +9,7 @@ import {
 export const OkxModuleConfigSchema = v.strictObject({
 	type: v.literal("okx"),
 	...tickerModuleBaseFields({
-		wsUrl: "wss://ws.okx.com:8443/ws/v5/public",
+		wsUrl: "wss://ws.okx.com/ws/v5/public",
 		// OKX allows 480 requests per connection per hour.
 		maxMessages: 480,
 		maxMessagesWindow: "1 hour",
