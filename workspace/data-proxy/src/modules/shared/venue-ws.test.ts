@@ -1,12 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { Duration, Effect, Fiber, LogLevel, Logger, Schedule } from "effect";
+import {
+	Clock,
+	Duration,
+	Effect,
+	Fiber,
+	LogLevel,
+	Logger,
+	Schedule,
+	TestClock,
+	TestContext,
+} from "effect";
 import { SocketHealthRegistry } from "../../services/socket-health";
 import {
 	FakeWebSocket,
 	installFakeWebSocket,
 } from "./fake-websocket.test-helpers";
 import { createPriceCache } from "./price-cache";
-import { createVenueWS } from "./venue-ws";
+import { createVenueWS, makeSendGate } from "./venue-ws";
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -681,5 +691,64 @@ describe("createVenueWS", () => {
 		expect(ws.sent.some((raw) => raw === "ping")).toBe(false);
 
 		await Effect.runPromise(Fiber.interrupt(fiber));
+	});
+});
+
+describe("makeSendGate", () => {
+	const passTimes = (
+		config: Parameters<typeof makeSendGate>[0],
+		count: number,
+		runFor: Duration.Duration,
+	) =>
+		Effect.gen(function* () {
+			const gate = yield* makeSendGate(config);
+			const times: number[] = [];
+			const fiber = yield* Effect.fork(
+				Effect.forEach(
+					Array.from({ length: count }),
+					() =>
+						gate(
+							Effect.flatMap(Clock.currentTimeMillis, (t) =>
+								Effect.sync(() => times.push(t)),
+							),
+						),
+					{ discard: true },
+				),
+			);
+			yield* TestClock.adjust(runFor);
+			yield* Fiber.interrupt(fiber);
+			return times;
+		}).pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
+
+	const base = {
+		name: "gate",
+		wsUrl: "wss://example.test",
+		reconnectMaxBackoff: Duration.seconds(30),
+		reconnectStableThreshold: Duration.seconds(30),
+	};
+
+	it("lets at most maxMessages through in any rolling window", async () => {
+		const times = await passTimes(
+			{ ...base, maxMessages: 3, maxMessagesWindow: Duration.millis(100) },
+			7,
+			Duration.millis(250),
+		);
+		expect(times).toEqual([0, 0, 0, 100, 100, 100, 200]);
+	});
+
+	it("adds a burst limit only when one is configured", async () => {
+		const times = await passTimes(
+			{
+				...base,
+				maxMessages: 5,
+				maxMessagesWindow: Duration.millis(1000),
+				maxBurst: 2,
+				maxBurstWindow: Duration.millis(100),
+			},
+			7,
+			Duration.millis(1500),
+		);
+		// Two per 100ms until the five per second are used up.
+		expect(times).toEqual([0, 0, 100, 100, 200, 1000, 1000]);
 	});
 });

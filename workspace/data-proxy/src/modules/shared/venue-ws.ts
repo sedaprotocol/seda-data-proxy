@@ -1,5 +1,4 @@
 import {
-	Clock,
 	Deferred,
 	Duration,
 	Effect,
@@ -18,7 +17,6 @@ import {
 } from "../../services/socket-health";
 import { forkInboundControl } from "./inbound-control";
 import type { PriceCache } from "./price-cache";
-import { SendRateLimiter, type SendRateWindow } from "./send-rate-limiter";
 import { recordTickHandle } from "./tick-metrics";
 
 type OutboundMessageType = "subscribe" | "unsubscribe";
@@ -90,16 +88,46 @@ export interface VenueWSConfig extends ReconnectBackoffConfig {
 	maxBurstWindow?: Duration.Duration;
 }
 
-/** Rate windows that every outbound frame, paced or not, counts against. */
-export const sendRateWindows = (config: VenueWSConfig): SendRateWindow[] => {
-	const windows: SendRateWindow[] = [
-		{ limit: config.maxMessages, window: config.maxMessagesWindow },
-	];
-	if (config.maxBurst !== undefined && config.maxBurstWindow !== undefined) {
-		windows.push({ limit: config.maxBurst, window: config.maxBurstWindow });
-	}
-	return windows;
-};
+type Gate = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+
+/**
+ * At most `permits` effects pass in any rolling `window`: each pass holds a
+ * permit until one window after it ran.
+ */
+const makeGate = (permits: number, window: Duration.Duration) =>
+	Effect.map(
+		Effect.makeSemaphore(permits),
+		(semaphore): Gate =>
+			(effect) =>
+				Effect.uninterruptibleMask((restore) =>
+					Effect.zipRight(
+						restore(semaphore.take(1)),
+						restore(effect).pipe(
+							Effect.ensuring(
+								Effect.forkDaemon(
+									Effect.sleep(window).pipe(
+										Effect.zipRight(semaphore.release(1)),
+									),
+								),
+							),
+						),
+					),
+				),
+	);
+
+/** The venue's message limit, plus the burst limit when one is configured. */
+export const makeSendGate = (config: VenueWSConfig) =>
+	Effect.gen(function* () {
+		const messages = yield* makeGate(
+			config.maxMessages,
+			config.maxMessagesWindow,
+		);
+		if (config.maxBurst === undefined || config.maxBurstWindow === undefined) {
+			return messages;
+		}
+		const burst = yield* makeGate(config.maxBurst, config.maxBurstWindow);
+		return ((effect) => messages(burst(effect))) as Gate;
+	});
 
 export interface CreateVenueWSParams<TKey, TFrame> {
 	venue: string;
@@ -145,7 +173,9 @@ export const createVenueWS = <TKey, TFrame>(
 			seed,
 		} = params;
 		const { name, wsUrl } = config;
-		const limiter = new SendRateLimiter(sendRateWindows(config));
+		// Every outbound frame passes the gate, pings and pongs included, since
+		// the venue counts them all. It outlives reconnects, as the venue's count does.
+		const gate = yield* makeSendGate(config);
 		const reconnectSchedule =
 			params.reconnectSchedule ?? defaultReconnectSchedule(config);
 
@@ -242,19 +272,21 @@ export const createVenueWS = <TKey, TFrame>(
 				}
 			});
 
-		const sendImmediate = (frame: string, type: string) =>
+		const sendNow = (frame: string, type: string) =>
 			Effect.gen(function* () {
 				const ws = currentWS;
 				if (ws === null || ws.readyState !== WebSocket.OPEN) return;
 				try {
 					ws.send(frame);
-					// Not paced, but the venue counts it, so paced frames must too.
-					limiter.record(yield* Clock.currentTimeMillis);
 					yield* incrementMessagesSent(type);
 				} catch (err) {
 					yield* closeOnSendFailure(ws, err, type);
 				}
 			});
+
+		/** Keepalive frames: not queued, but they still pass the gate. */
+		const sendControl = (frame: string, type: string) =>
+			gate(sendNow(frame, type));
 
 		const resubscribeKeys = (keys: TKey[]) =>
 			Effect.gen(function* () {
@@ -273,31 +305,18 @@ export const createVenueWS = <TKey, TFrame>(
 			currentWS === null ||
 			currentWS.readyState !== WebSocket.OPEN;
 
-		// One frame at a time, in queue order, waiting until it fits every rate
-		// window. The log outlives reconnects, so a reconnect cannot reset the
-		// budget the venue is still counting.
+		// One frame at a time, in queue order. A frame queued for an earlier
+		// socket is dropped; handleOpen re-enqueues the desired keys.
 		const sendOutbound = (message: OutboundMessage) =>
-			Effect.gen(function* () {
-				// Drop; handleOpen re-enqueues current desiredKeys on reconnect.
-				if (isStale(message)) return;
-				let now = yield* Clock.currentTimeMillis;
-				let wait = limiter.delayMs(now);
-				while (wait > 0) {
-					yield* Effect.sleep(Duration.millis(wait));
-					if (isStale(message)) return;
-					now = yield* Clock.currentTimeMillis;
-					wait = limiter.delayMs(now);
-				}
-				const ws = currentWS;
-				if (ws === null) return;
-				try {
-					ws.send(message.frame);
-					limiter.record(now);
-					yield* incrementMessagesSent(message.type);
-				} catch (err) {
-					yield* closeOnSendFailure(ws, err, "send");
-				}
-			});
+			isStale(message)
+				? Effect.void
+				: gate(
+						Effect.suspend(() =>
+							isStale(message)
+								? Effect.void
+								: sendNow(message.frame, message.type),
+						),
+					);
 
 		const sendLoop = Stream.fromQueue(outbound).pipe(
 			Stream.mapEffect(sendOutbound),
@@ -371,7 +390,7 @@ export const createVenueWS = <TKey, TFrame>(
 			if (parsed.kind === "pong") return;
 			if (parsed.kind === "ping") {
 				if (keepalive?.pongFrame !== undefined) {
-					Runtime.runSync(runtime, sendImmediate(keepalive.pongFrame, "pong"));
+					Runtime.runFork(runtime, sendControl(keepalive.pongFrame, "pong"));
 				}
 				return;
 			}
@@ -467,7 +486,7 @@ export const createVenueWS = <TKey, TFrame>(
 		const sendPing = () =>
 			Effect.gen(function* () {
 				if (keepalive === undefined) return;
-				yield* sendImmediate(keepalive.pingFrame, "ping");
+				yield* sendControl(keepalive.pingFrame, "ping");
 			});
 
 		const cachedStart = yield* Effect.cached(
