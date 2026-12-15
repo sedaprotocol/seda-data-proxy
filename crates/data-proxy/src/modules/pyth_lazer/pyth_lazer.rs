@@ -320,7 +320,7 @@ struct Shared {
 impl Shared {
 	fn on_web_socket_pool_error(&self, error: &LazerError) {
 		let safe_message = redact_pyth_lazer_secrets(&pyth_lazer_error_message(error));
-		tracing::error!(_name = LOG_NAME, message = %safe_message, "Error in Pyth Lazer client web socket pool");
+		tracing::error!(_name = LOG_NAME, field_message = %safe_message, "Error in Pyth Lazer client web socket pool");
 
 		// If a price feed id is given, fail the pending waits of every
 		// subscription to it.
@@ -346,7 +346,7 @@ impl Shared {
 
 	fn on_web_socket_error(&self, error: &LazerError) {
 		let safe_message = redact_pyth_lazer_secrets(&pyth_lazer_error_message(error));
-		tracing::error!(_name = LOG_NAME, message = %safe_message, "Error in Pyth Lazer client web socket");
+		tracing::error!(_name = LOG_NAME, field_message = %safe_message, "Error in Pyth Lazer client web socket");
 	}
 }
 
@@ -802,10 +802,10 @@ where
 	let inbound_control = fork_inbound_control(|message: Value| {
 		match message.get("type").and_then(Value::as_str) {
 			Some("streamUpdated") => {
-				tracing::warn!(_name = LOG_NAME, message = %stringify(&message), "No parsed message found");
+				tracing::warn!(_name = LOG_NAME, field_message = %stringify(&message), "No parsed message found");
 			}
 			Some("subscribed" | "subscribedWithInvalidFeedIdsIgnored") => {
-				tracing::info!(_name = LOG_NAME, message = %stringify(&message), "Pyth Lazer successfully subscribed");
+				tracing::info!(_name = LOG_NAME, field_message = %stringify(&message), "Pyth Lazer successfully subscribed");
 			}
 			Some("subscriptionError") => {
 				tracing::warn!(

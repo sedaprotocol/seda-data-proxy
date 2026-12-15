@@ -10,10 +10,12 @@ use crate::js::schema::{self, Schema};
 pub fn okx_module_config_schema() -> Schema {
 	let mut entries = vec![("type", schema::literal("okx"))];
 	entries.extend(ticker_module_base_fields(TickerDefaults {
-		ws_url: "wss://ws.okx.com:8443/ws/v5/public",
+		ws_url: "wss://ws.okx.com/ws/v5/public",
 		// OKX allows 480 requests per connection per hour.
 		max_messages: 480.0,
 		max_messages_window: "1 hour",
+		max_burst: None,
+		max_burst_window: None,
 	}));
 	// OKX drops the socket if no data is pushed for 30 seconds; ping sooner.
 	entries.push(("keepaliveInterval", keepalive_interval_field("20 seconds")));

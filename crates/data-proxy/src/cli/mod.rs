@@ -218,7 +218,7 @@ Commands:
 		assert_eq!(err(&["run", "-x"]), "error: unknown option '-x'\n");
 		assert_eq!(err(&["register"]), "error: missing required argument 'admin-address'\n");
 		let Outcome::Exit { code, stdout, .. } = run(&["-V"]) else { panic!() };
-		assert_eq!((code, stdout.as_str()), (0, "7.5.2\n"));
+		assert_eq!((code, stdout.as_str()), (0, "7.5.4\n"));
 	}
 
 	#[test]

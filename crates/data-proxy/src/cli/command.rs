@@ -652,7 +652,7 @@ mod tests {
 	fn program() -> CommandDef {
 		CommandDef::new("dataproxy")
 			.description("SEDA Data Proxy CLI")
-			.version("7.5.2")
+			.version("7.5.4")
 			.help_description("Display this help")
 			.after_help("\r")
 			.subcommand(
@@ -735,7 +735,7 @@ mod tests {
 
 	#[test]
 	fn version_and_help() {
-		assert_eq!(run(&["-V"]), Outcome::Exit { code: 0, stdout: "7.5.2\n".into(), stderr: String::new() });
+		assert_eq!(run(&["-V"]), Outcome::Exit { code: 0, stdout: "7.5.4\n".into(), stderr: String::new() });
 		let Outcome::Exit { code, stderr, .. } = run(&[]) else { panic!() };
 		assert_eq!(code, 1);
 		assert!(stderr.starts_with("Usage: dataproxy [options] [command]\n\nSEDA Data Proxy CLI\n"));

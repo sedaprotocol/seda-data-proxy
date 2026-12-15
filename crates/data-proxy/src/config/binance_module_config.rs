@@ -16,6 +16,8 @@ pub fn binance_module_config_schema() -> Schema {
 		// Leave room for automatic pong replies within Binance's 5 messages/second.
 		max_messages: 4.0,
 		max_messages_window: "1 second",
+		max_burst: None,
+		max_burst_window: None,
 	}));
 	entries.extend([
 		("streamType", schema::optional_default(schema::picklist(&BINANCE_STREAM_TYPES), "bookTicker")),

@@ -1,13 +1,15 @@
 use std::collections::VecDeque;
 use std::fmt::Debug;
+use std::future::Future;
 use std::hash::{BuildHasherDefault, Hash};
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use indexmap::IndexSet;
 use metrics::{Counter, Gauge};
 use parking_lot::Mutex;
-use tokio::sync::{oneshot, Notify, Semaphore};
+use tokio::sync::{oneshot, Notify, OwnedSemaphorePermit, Semaphore};
 use tokio::task::AbortHandle;
 
 use super::inbound_control::{fork_inbound_control, InboundControl};
@@ -146,6 +148,10 @@ pub struct VenueWsConfig {
 	pub ws_url: String,
 	pub max_messages: f64,
 	pub max_messages_window: Duration,
+	/// Optional short-window cap so a reconnect does not send every
+	/// subscribe at once. Needs `max_burst_window`.
+	pub max_burst: Option<f64>,
+	pub max_burst_window: Option<Duration>,
 	pub reconnect_max_backoff: Duration,
 	pub reconnect_stable_threshold: Duration,
 }
@@ -157,8 +163,147 @@ impl VenueWsConfig {
 			ws_url: base.ws_url.clone(),
 			max_messages: base.max_messages,
 			max_messages_window: base.max_messages_window,
+			max_burst: base.max_burst,
+			max_burst_window: base.max_burst_window,
 			reconnect_max_backoff: base.reconnect_max_backoff,
 			reconnect_stable_threshold: base.reconnect_stable_threshold,
+		}
+	}
+}
+
+/// `makeGate(permits, window)`: at most `permits` passes in any rolling
+/// `window`. Each pass holds a permit until one window after it ran. Waiters
+/// are served in order (tokio's semaphore is fair).
+struct Gate {
+	semaphore: Arc<Semaphore>,
+	window: std::time::Duration,
+}
+
+impl Gate {
+	fn new(permits: f64, window: Duration) -> Self {
+		Gate {
+			semaphore: Arc::new(Semaphore::new(permits_of(permits))),
+			window: window.to_std(),
+		}
+	}
+
+	async fn take(&self) -> HeldPermit {
+		let permit = self.semaphore.clone().acquire_owned().await.expect("gate semaphore is never closed");
+		HeldPermit {
+			permit: Some(permit),
+			window: self.window,
+		}
+	}
+
+	fn try_take(&self) -> Option<HeldPermit> {
+		let permit = self.semaphore.clone().try_acquire_owned().ok()?;
+		Some(HeldPermit {
+			permit: Some(permit),
+			window: self.window,
+		})
+	}
+}
+
+/// A taken permit. Dropping it hands the permit back one window later, on
+/// every path (sent, skipped, failed or cancelled), like the TS
+/// `Effect.ensuring(releaseAfterWindow)`.
+struct HeldPermit {
+	permit: Option<OwnedSemaphorePermit>,
+	window: std::time::Duration,
+}
+
+impl Drop for HeldPermit {
+	fn drop(&mut self) {
+		let Some(permit) = self.permit.take() else {
+			return;
+		};
+		if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+			let window = self.window;
+			runtime.spawn(async move {
+				tokio::time::sleep(window).await;
+				drop(permit);
+			});
+		}
+	}
+}
+
+/// `Semaphore` permits for a validated `>= 1` limit.
+fn permits_of(limit: f64) -> usize {
+	(limit.floor() as usize).clamp(1, Semaphore::MAX_PERMITS)
+}
+
+/// The passes of one gated send: the message permit, plus the burst permit
+/// when a burst limit is configured. Dropping it releases both after their
+/// windows.
+pub struct GatePass {
+	_burst: Option<HeldPermit>,
+	_messages: HeldPermit,
+}
+
+pub type PendingPass = Pin<Box<dyn Future<Output = GatePass> + Send>>;
+
+/// `makeSendGate(config)`: the venue's message limit, plus the burst limit
+/// when both `max_burst` and `max_burst_window` are set. The message permit
+/// is taken first, then the burst permit (`messages(burst(effect))`).
+pub struct SendGate {
+	messages: Gate,
+	burst: Option<Gate>,
+}
+
+impl SendGate {
+	pub fn new(config: &VenueWsConfig) -> Arc<Self> {
+		let burst = match (config.max_burst, config.max_burst_window) {
+			(Some(max_burst), Some(window)) => Some(Gate::new(max_burst, window)),
+			_ => None,
+		};
+		Arc::new(SendGate {
+			messages: Gate::new(config.max_messages, config.max_messages_window),
+			burst,
+		})
+	}
+
+	/// Waits for a pass.
+	pub async fn pass(&self) -> GatePass {
+		let messages = self.messages.take().await;
+		let burst = match &self.burst {
+			Some(burst) => Some(burst.take().await),
+			None => None,
+		};
+		GatePass {
+			_burst: burst,
+			_messages: messages,
+		}
+	}
+
+	/// A pass right now when both permits are free (a forked fiber runs
+	/// synchronously until it has to wait), else a future that waits for the
+	/// rest while holding what it already took.
+	pub fn pass_now_or_later(self: &Arc<Self>) -> Result<GatePass, PendingPass> {
+		let Some(messages) = self.messages.try_take() else {
+			let gate = self.clone();
+			return Err(Box::pin(async move { gate.pass().await }));
+		};
+		let Some(burst_gate) = &self.burst else {
+			return Ok(GatePass {
+				_burst: None,
+				_messages: messages,
+			});
+		};
+		match burst_gate.try_take() {
+			Some(burst) => Ok(GatePass {
+				_burst: Some(burst),
+				_messages: messages,
+			}),
+			None => {
+				let gate = self.clone();
+				Err(Box::pin(async move {
+					let burst = gate.burst.as_ref().expect("burst gate").take().await;
+					GatePass {
+						_burst: Some(burst),
+						_messages: messages,
+					}
+				}))
+			}
 		}
 	}
 }
@@ -258,11 +403,25 @@ pub struct CreateVenueWsParams<K, F> {
 	pub parse_inbound_frame: ParseInbound<K, F>,
 	pub seed: Option<Arc<dyn Seed<K>>>,
 	pub transport: Arc<dyn WsTransport>,
+	/// Whether the client is created inside the module's `start()` (Binance
+	/// shards). Its socket listeners then log with that scope's `_name`
+	/// annotation; a client created at init logs them without it.
+	pub created_in_start: bool,
+}
+
+/// Which fiber a log comes from, for its `_name` annotation.
+#[derive(Clone, Copy)]
+enum LogFrom {
+	Start,
+	Listener,
 }
 
 struct Outbound {
 	frame: String,
 	kind: &'static str,
+	/// Socket generation the frame was queued for. A frame left over from an
+	/// earlier socket is dropped; `handle_open` queues the desired keys again.
+	generation: u64,
 }
 
 struct State<K> {
@@ -271,6 +430,8 @@ struct State<K> {
 	/// A close before the first open must not cancel a seed that subscribe
 	/// already started; there is no reconnect yet to start it again.
 	opened: bool,
+	/// Bumped on every open and close so queued frames know their socket.
+	generation: u64,
 }
 
 struct WsMetrics {
@@ -288,8 +449,9 @@ struct Inner<K, F> {
 	venue: String,
 	name: String,
 	ws_url: String,
-	max_messages: usize,
-	max_messages_window: std::time::Duration,
+	/// Every outbound frame passes the gate, pings and pongs included, since
+	/// the venue counts them all. It outlives reconnects, as the venue's count does.
+	gate: Arc<SendGate>,
 	cache: Arc<PriceCache<K, F>>,
 	reconnect_schedule: ReconnectSchedule,
 	keepalive: Option<Keepalive>,
@@ -299,6 +461,7 @@ struct Inner<K, F> {
 	seed: Option<Arc<dyn Seed<K>>>,
 	transport: Arc<dyn WsTransport>,
 	socket_watch: SocketWatch,
+	created_in_start: bool,
 	state: Mutex<State<K>>,
 	unhealthy: AtomicBool,
 	outbound: Mutex<VecDeque<Outbound>>,
@@ -325,8 +488,7 @@ where
 	let socket_watch = params.health.track_module_socket(&params.config.name, &params.venue);
 	Arc::new(VenueWsClient {
 		inner: Arc::new(Inner {
-			max_messages: (params.config.max_messages.floor() as usize).max(1),
-			max_messages_window: params.config.max_messages_window.to_std(),
+			gate: SendGate::new(&params.config),
 			venue: params.venue,
 			name: params.config.name,
 			ws_url: params.config.ws_url,
@@ -339,10 +501,12 @@ where
 			seed: params.seed,
 			transport: params.transport,
 			socket_watch,
+			created_in_start: params.created_in_start,
 			state: Mutex::new(State {
 				desired: IndexSet::default(),
 				current: None,
 				opened: false,
+				generation: 0,
 			}),
 			unhealthy: AtomicBool::new(false),
 			outbound: Mutex::new(VecDeque::new()),
@@ -412,10 +576,11 @@ where
 		if frames.is_empty() {
 			return;
 		}
+		let generation = self.state.lock().generation;
 		{
 			let mut outbound = self.outbound.lock();
 			for frame in frames {
-				outbound.push_back(Outbound { frame, kind });
+				outbound.push_back(Outbound { frame, kind, generation });
 			}
 		}
 		self.outbound_ready.notify_one();
@@ -430,19 +595,58 @@ where
 		(current.ready_state() == OPEN).then_some(current)
 	}
 
-	fn close_on_send_failure(&self, ws: &Arc<dyn WsSocket>, error: String, action: &str) {
+	/// The `_name` annotation of a log: fibers forked in `start()` (connect,
+	/// send and ping loops) carry it; socket listeners carry the annotations
+	/// of the fiber that created the client.
+	fn log_name(&self, from: LogFrom) -> Option<&str> {
+		match from {
+			LogFrom::Start => Some(&self.venue),
+			LogFrom::Listener => self.created_in_start.then_some(self.venue.as_str()),
+		}
+	}
+
+	fn close_on_send_failure(&self, ws: &Arc<dyn WsSocket>, error: String, action: &str, from: LogFrom) {
 		self.unhealthy.store(true, Ordering::Release);
-		tracing::warn!(_name = %self.venue, error = %error, "{} WS {action} failed", self.venue);
+		tracing::warn!(_name = self.log_name(from), error = %error, "{} WS {action} failed", self.venue);
 		ws.close();
 	}
 
-	fn send_immediate(&self, frame: &str, kind: &'static str) {
+	/// `isStale(message)`: queued for an earlier socket, or no open socket.
+	fn is_stale(&self, message: &Outbound) -> bool {
+		let state = self.state.lock();
+		message.generation != state.generation
+			|| state.current.as_ref().is_none_or(|current| current.ready_state() != OPEN)
+	}
+
+	/// `sendNow`: sends on the open socket, if any, without the gate.
+	fn send_now(&self, frame: &str, kind: &'static str, from: LogFrom) {
 		let Some(ws) = self.open_socket() else {
 			return;
 		};
 		match ws.send(frame) {
 			Ok(()) => self.increment_messages_sent(kind),
-			Err(error) => self.close_on_send_failure(&ws, error, kind),
+			Err(error) => self.close_on_send_failure(&ws, error, kind, from),
+		}
+	}
+
+	/// `Runtime.runFork(sendControl(frame))`: keepalive replies are not
+	/// queued, but they still pass the gate. Sent now when a pass is free,
+	/// else from a task once one is.
+	fn send_control(self: &Arc<Self>, frame: &str, kind: &'static str) {
+		match self.gate.pass_now_or_later() {
+			Ok(pass) => {
+				self.send_now(frame, kind, LogFrom::Listener);
+				drop(pass);
+			}
+			Err(pending) => {
+				let inner = self.clone();
+				let frame = frame.to_string();
+				tokio::spawn(async move {
+					let pass = pending.await;
+					inner.send_now(&frame, kind, LogFrom::Listener);
+					drop(pass);
+				});
+			}
 		}
 	}
 
@@ -450,13 +654,11 @@ where
 		if keys.is_empty() {
 			return;
 		}
-		tracing::warn!(_name = %self.venue, keys = ?keys, "{} WS resubscribing stale keys", self.venue);
-		for frame in (self.build_unsubscribe_frame)(keys) {
-			self.send_immediate(&frame, "unsubscribe");
-		}
-		for frame in (self.build_subscribe_frame)(keys) {
-			self.send_immediate(&frame, "subscribe");
-		}
+		tracing::warn!(_name = self.log_name(LogFrom::Listener), keys = ?keys, "{} WS resubscribing stale keys", self.venue);
+		// Queued, not sent directly: a run of order book gaps must not
+		// break the venue's message limit.
+		self.enqueue_frames((self.build_unsubscribe_frame)(keys), "unsubscribe");
+		self.enqueue_frames((self.build_subscribe_frame)(keys), "subscribe");
 	}
 
 	fn subscribe(&self, keys: &[K]) {
@@ -492,12 +694,13 @@ where
 	}
 
 	fn handle_open(&self, ws: Arc<dyn WsSocket>) {
-		tracing::info!(_name = %self.venue, name = %self.name, "{} WS open", self.venue);
+		tracing::info!(_name = self.log_name(LogFrom::Listener), name = %self.name, "{} WS open", self.venue);
 		self.unhealthy.store(false, Ordering::Release);
 		self.socket_watch.connected();
 		let (keys, was_opened) = {
 			let mut state = self.state.lock();
 			state.current = Some(ws);
+			state.generation += 1;
 			let was_opened = state.opened;
 			state.opened = true;
 			(state.desired.iter().cloned().collect::<Vec<K>>(), was_opened)
@@ -518,6 +721,7 @@ where
 		let keys = {
 			let mut state = self.state.lock();
 			state.current = None;
+			state.generation += 1;
 			if state.opened && self.seed.is_some() {
 				state.desired.iter().cloned().collect()
 			} else {
@@ -534,7 +738,7 @@ where
 	}
 
 	/// The tick path: parse once, write desired keys to the cache.
-	fn on_message(&self, raw: &str) {
+	fn on_message(self: &Arc<Self>, raw: &str) {
 		let started = std::time::Instant::now();
 		let Some(parsed) = (self.parse_inbound_frame)(raw) else {
 			return;
@@ -543,7 +747,7 @@ where
 			VenueParsedInbound::Pong => return,
 			VenueParsedInbound::Ping => {
 				if let Some(pong) = self.keepalive.as_ref().and_then(|keepalive| keepalive.pong_frame.as_deref()) {
-					self.send_immediate(pong, "pong");
+					self.send_control(pong, "pong");
 				}
 				return;
 			}
@@ -620,14 +824,14 @@ where
 	fn on_error(&self) {
 		if let Some(inner) = self.inner.upgrade() {
 			inner.unhealthy.store(true, Ordering::Release);
-			tracing::warn!(_name = %inner.venue, name = %inner.name, "{} WS error event", inner.venue);
+			tracing::warn!(_name = inner.log_name(LogFrom::Listener), name = %inner.name, "{} WS error event", inner.venue);
 		}
 	}
 
 	fn on_close(&self, code: u16, reason: &str, was_clean: bool) {
 		if let Some(inner) = self.inner.upgrade() {
 			tracing::warn!(
-				_name = %inner.venue,
+				_name = inner.log_name(LogFrom::Listener),
 				code = code,
 				closeReason = %reason,
 				wasClean = was_clean,
@@ -677,39 +881,49 @@ where
 	}
 }
 
-/// At most `max_messages` frames leave per `max_messages_window`: each sent
-/// frame holds its slot for the whole window.
+/// One frame at a time, in queue order, each through the gate. A frame
+/// queued for an earlier socket is dropped; `handle_open` re-enqueues the
+/// desired keys.
 async fn send_loop<K, F>(inner: Arc<Inner<K, F>>)
 where
 	K: Eq + Hash + Clone + Debug + Send + Sync + 'static,
 	F: Clone + Send + Sync + 'static,
 {
-	let slots = Arc::new(Semaphore::new(inner.max_messages));
 	loop {
-		let Ok(slot) = slots.clone().acquire_owned().await else {
-			return;
-		};
 		let message = loop {
 			if let Some(message) = inner.outbound.lock().pop_front() {
 				break message;
 			}
 			inner.outbound_ready.notified().await;
 		};
-		// Dropped when closed; handle_open re-enqueues current desired keys on reconnect.
-		let Some(ws) = inner.open_socket() else {
+		if inner.is_stale(&message) {
 			continue;
-		};
-		match ws.send(&message.frame) {
-			Ok(()) => {
-				inner.increment_messages_sent(message.kind);
-				let window = inner.max_messages_window;
-				tokio::spawn(async move {
-					tokio::time::sleep(window).await;
-					drop(slot);
-				});
-			}
-			Err(error) => inner.close_on_send_failure(&ws, error, "send"),
 		}
+		let pass = inner.gate.pass().await;
+		// The socket may have changed while waiting for the gate; the pass is
+		// spent either way.
+		if !inner.is_stale(&message) {
+			inner.send_now(&message.frame, message.kind, LogFrom::Start);
+		}
+		drop(pass);
+	}
+}
+
+/// `Effect.logWarning(\`${venue} WS error frame\`, { code, message })`: a
+/// numeric code stays a number, and an absent message is left out.
+fn log_error_frame(venue: &str, name: Option<&str>, event: &ErrorFrame) {
+	macro_rules! warn_with_code {
+		($($code:tt)+) => {
+			match &event.message {
+				Some(message) => tracing::warn!(_name = name, $($code)+, field_message = %message, "{venue} WS error frame"),
+				None => tracing::warn!(_name = name, $($code)+, "{venue} WS error frame"),
+			}
+		};
+	}
+	match &event.code {
+		ErrorCode::Number(code) => warn_with_code!(code = *code),
+		ErrorCode::String(code) => warn_with_code!(code = %code),
+		ErrorCode::Null => warn_with_code!(code = %"null"),
 	}
 }
 
@@ -724,13 +938,10 @@ where
 			.started
 			.get_or_init(|| {
 				let venue = inner.venue.clone();
+				// Forked when the client is created, with that fiber's annotations.
+				let name = inner.log_name(LogFrom::Listener).map(str::to_string);
 				let _ = inner.inbound_control.set(fork_inbound_control(move |event: ErrorFrame| {
-					tracing::warn!(
-						_name = %venue,
-						code = %crate::js::json::stringify(&event.code.to_value()),
-						message = ?event.message,
-						"{venue} WS error frame"
-					);
+					log_error_frame(&venue, name.as_deref(), &event);
 				}));
 				let handle = StartHandle::default();
 				handle.push_task(tokio::spawn(send_loop(inner.clone())).abort_handle());
@@ -742,7 +953,9 @@ where
 							loop {
 								tokio::time::sleep(interval).await;
 								if let Some(keepalive) = &pinger.keepalive {
-									pinger.send_immediate(&keepalive.ping_frame, "ping");
+									let pass = pinger.gate.pass().await;
+									pinger.send_now(&keepalive.ping_frame, "ping", LogFrom::Start);
+									drop(pass);
 								}
 							}
 						})
@@ -783,6 +996,8 @@ mod tests {
 		keepalive_interval: Option<Duration>,
 		max_messages: f64,
 		max_messages_window: Duration,
+		max_burst: Option<f64>,
+		max_burst_window: Option<Duration>,
 		reconnect_schedule: ReconnectSchedule,
 		pre_subscribed: Vec<&'static str>,
 		health: SocketHealthRegistry,
@@ -798,6 +1013,8 @@ mod tests {
 				keepalive_interval: None,
 				max_messages: 5.0,
 				max_messages_window: Duration::seconds(1.0),
+				max_burst: None,
+				max_burst_window: None,
 				reconnect_schedule: ReconnectSchedule::Spaced(Duration::minutes(10.0)),
 				pre_subscribed: Vec::new(),
 				health: SocketHealthRegistry::new(),
@@ -860,6 +1077,8 @@ mod tests {
 				ws_url: "wss://example.test/ws".into(),
 				max_messages: options.max_messages,
 				max_messages_window: options.max_messages_window,
+				max_burst: options.max_burst,
+				max_burst_window: options.max_burst_window,
 				reconnect_max_backoff: Duration::seconds(30.0),
 				reconnect_stable_threshold: Duration::seconds(30.0),
 			},
@@ -872,6 +1091,7 @@ mod tests {
 			parse_inbound_frame: options.parse_inbound_frame.unwrap_or_else(|| Box::new(default_parse)),
 			seed: options.seed,
 			transport: transport.clone(),
+			created_in_start: false,
 		});
 		let keys: Vec<String> = options.pre_subscribed.iter().map(|key| key.to_string()).collect();
 		if !keys.is_empty() {
@@ -1169,6 +1389,125 @@ mod tests {
 		tokio::time::sleep(StdDuration::from_millis(80)).await;
 		assert_eq!(ws.sent().len(), 4);
 		client.handle.abort();
+	}
+
+	fn first_key(raw: &str) -> String {
+		let json = parse(raw).unwrap();
+		json.get("keys").unwrap().as_array().unwrap()[0].as_str().unwrap().to_string()
+	}
+
+	#[tokio::test(start_paused = true)]
+	async fn caps_bursts_and_keeps_queue_order() {
+		let client = start_client(Options {
+			max_messages: 10.0,
+			max_messages_window: Duration::seconds(1.0),
+			max_burst: Some(2.0),
+			max_burst_window: Some(Duration::millis(60.0)),
+			..Default::default()
+		});
+		flush().await;
+		let ws = client.transport.instance(0);
+		ws.trigger_open();
+		flush().await;
+
+		for key in ["BTC", "ETH", "SOL", "DOGE", "XRP"] {
+			client.ws.subscribe(&keys(&[key]));
+		}
+		flush().await;
+		assert_eq!(ws.sent().len(), 2);
+
+		tokio::time::sleep(StdDuration::from_millis(90)).await;
+		assert_eq!(ws.sent().len(), 4);
+
+		tokio::time::sleep(StdDuration::from_millis(60)).await;
+		assert_eq!(
+			ws.sent().iter().map(|raw| first_key(raw)).collect::<Vec<_>>(),
+			keys(&["BTC", "ETH", "SOL", "DOGE", "XRP"])
+		);
+		client.handle.abort();
+	}
+
+	#[tokio::test(start_paused = true)]
+	async fn keeps_the_message_budget_across_a_reconnect() {
+		let client = start_client(Options {
+			max_messages: 2.0,
+			max_messages_window: Duration::millis(150.0),
+			reconnect_schedule: ReconnectSchedule::Spaced(Duration::millis(1.0)),
+			..Default::default()
+		});
+		flush().await;
+		let first = client.transport.instance(0);
+		first.trigger_open();
+		flush().await;
+		client.ws.subscribe(&keys(&["BTC"]));
+		client.ws.subscribe(&keys(&["ETH"]));
+		flush().await;
+		assert_eq!(first.sent().len(), 2);
+
+		first.trigger_close(1012, "server shutting down", true);
+		let second = client.transport.wait_for_socket(1).await;
+		second.trigger_open();
+		flush().await;
+		// The venue still counts the two frames sent on the first socket.
+		assert!(second.sent().is_empty());
+
+		tokio::time::sleep(StdDuration::from_millis(200)).await;
+		assert_eq!(second.sent(), vec![control("subscribe", &keys(&["BTC", "ETH"]))]);
+		client.handle.abort();
+	}
+
+	/// `makeSendGate` pass times (ms from start) for `count` sequential passes
+	/// within `run_for`.
+	async fn pass_times(config: VenueWsConfig, count: usize, run_for: StdDuration) -> Vec<u128> {
+		let gate = SendGate::new(&config);
+		let started = tokio::time::Instant::now();
+		let times = Arc::new(Mutex::new(Vec::new()));
+		let recorded = times.clone();
+		let task = tokio::spawn(async move {
+			for _ in 0..count {
+				let pass = gate.pass().await;
+				recorded.lock().push(started.elapsed().as_millis());
+				drop(pass);
+			}
+		});
+		tokio::time::sleep(run_for).await;
+		task.abort();
+		let out = times.lock().clone();
+		out
+	}
+
+	fn gate_config(max_messages: f64, window_ms: f64, burst: Option<(f64, f64)>) -> VenueWsConfig {
+		VenueWsConfig {
+			name: "gate".into(),
+			ws_url: "wss://example.test".into(),
+			max_messages,
+			max_messages_window: Duration::millis(window_ms),
+			max_burst: burst.map(|(max, _)| max),
+			max_burst_window: burst.map(|(_, window)| Duration::millis(window)),
+			reconnect_max_backoff: Duration::seconds(30.0),
+			reconnect_stable_threshold: Duration::seconds(30.0),
+		}
+	}
+
+	#[tokio::test(start_paused = true)]
+	async fn make_send_gate_lets_at_most_max_messages_through_in_any_rolling_window() {
+		let times = pass_times(gate_config(3.0, 100.0, None), 7, StdDuration::from_millis(250)).await;
+		assert_eq!(times, vec![0, 0, 0, 100, 100, 100, 200]);
+	}
+
+	#[tokio::test(start_paused = true)]
+	async fn make_send_gate_adds_a_burst_limit_only_when_one_is_configured() {
+		let times = pass_times(gate_config(5.0, 1000.0, Some((2.0, 100.0))), 7, StdDuration::from_millis(1500)).await;
+		// Two per 100ms until the five per second are used up.
+		assert_eq!(times, vec![0, 0, 100, 100, 200, 1000, 1000]);
+	}
+
+	#[tokio::test(start_paused = true)]
+	async fn make_send_gate_ignores_a_burst_without_a_window() {
+		let mut config = gate_config(3.0, 100.0, None);
+		config.max_burst = Some(1.0);
+		let times = pass_times(config, 4, StdDuration::from_millis(150)).await;
+		assert_eq!(times, vec![0, 0, 0, 100]);
 	}
 
 	#[tokio::test(start_paused = true)]

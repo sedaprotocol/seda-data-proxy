@@ -513,6 +513,54 @@ async fn keeps_a_local_order_book_and_resubscribes_when_begin_nonce_gaps() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn spreads_subscribes_on_open_over_the_burst_window() {
+	let mut config = base_config();
+	config.base.max_burst = Some(3.0);
+	config.base.max_burst_window = Some(Duration::millis(60.0));
+	let service = start_service(&config, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]);
+	flush().await;
+	let ws = service.transport.instance(0);
+	ws.trigger_open();
+	flush().await;
+	assert_eq!(ws.sent(), subscribe_frames(&[1.0, 2.0, 3.0], "ticker"));
+
+	tokio::time::sleep(StdDuration::from_millis(150)).await;
+	assert_eq!(ws.sent(), subscribe_frames(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0], "ticker"));
+
+	service.handle.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn counts_pong_replies_against_the_message_budget() {
+	let mut config = base_config();
+	config.base.max_messages = 2.0;
+	config.base.max_messages_window = Duration::millis(100.0);
+	let service = start_service(&config, &[]);
+	flush().await;
+	let ws = service.transport.instance(0);
+	ws.trigger_open();
+	flush().await;
+
+	ws.trigger_message(r#"{"type":"ping"}"#);
+	ws.trigger_message(r#"{"type":"ping"}"#);
+	service.ws.subscribe(&[id(1.0)]);
+	flush().await;
+	assert_eq!(ws.sent(), vec![PONG_FRAME.to_string(), PONG_FRAME.to_string()]);
+
+	tokio::time::sleep(StdDuration::from_millis(130)).await;
+	assert_eq!(
+		ws.sent(),
+		vec![
+			PONG_FRAME.to_string(),
+			PONG_FRAME.to_string(),
+			build_subscribe_frame(id(1.0), "ticker"),
+		]
+	);
+
+	service.handle.abort();
+}
+
+#[tokio::test(start_paused = true)]
 async fn paces_outbound_frames_to_stay_under_max_messages_per_max_messages_window() {
 	let mut config = base_config();
 	config.base.max_messages = 6.0;

@@ -132,14 +132,14 @@ where
 	} = params;
 
 	match &stream_type {
+		// Logged before `start()`'s `annotateLogs("_name", venue)` scope.
 		Some(stream_type) => tracing::info!(
-			_name = venue,
 			name = %config.name,
 			wsUrl = %config.ws_url,
 			streamType = %stream_type,
 			"Initializing {venue} module"
 		),
-		None => tracing::info!(_name = venue, name = %config.name, wsUrl = %config.ws_url, "Initializing {venue} module"),
+		None => tracing::info!(name = %config.name, wsUrl = %config.ws_url, "Initializing {venue} module"),
 	}
 
 	let apply: Option<PriceCacheApply<F>> = cache_apply.map(|cache_apply| -> PriceCacheApply<F> {

@@ -13,6 +13,8 @@ pub fn bybit_module_config_schema() -> Schema {
 		ws_url: "wss://stream.bybit.com/v5/public/spot",
 		max_messages: 10.0,
 		max_messages_window: "1 second",
+		max_burst: None,
+		max_burst_window: None,
 	}));
 	entries.extend([
 		("maxSymbolsPerRequest", schema::optional_default(schema::number(), 100.0)),

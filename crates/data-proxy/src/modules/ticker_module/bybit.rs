@@ -168,5 +168,6 @@ pub fn create_bybit_ws(
 		parse_inbound_frame: Box::new(parse_inbound_frame),
 		seed: None,
 		transport: deps.transport.clone(),
+		created_in_start: false,
 	})
 }

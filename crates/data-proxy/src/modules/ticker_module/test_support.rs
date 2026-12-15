@@ -81,6 +81,8 @@ pub fn ticker_base(name: &str, ws_url: &str) -> TickerModuleBase {
 		max_symbols_per_request: 100.0,
 		max_messages: 5.0,
 		max_messages_window: Duration::seconds(1.0),
+		max_burst: None,
+		max_burst_window: None,
 		reconnect_max_backoff: Duration::seconds(30.0),
 		reconnect_stable_threshold: Duration::seconds(30.0),
 		symbols_cleanup_ttl: Duration::minutes(2.0),

@@ -6,6 +6,8 @@
 //! - Other event fields are printed like extra Effect log message parts: the
 //!   fields form one object (`Effect.logInfo("msg", { a, b })`). A field whose
 //!   value (via `%`/`?`) is a JSON object or array is embedded as JSON.
+//! - `field_message = ...` logs an attribute named `message` (a plain
+//!   `message` field would replace the log message itself).
 //! - `json_message = %json` replaces the message by a JSON value (like logging
 //!   an object instead of a string).
 //! - Fields of the enclosing spans (`requestId`, `method`, `path`, `_name`, ...)

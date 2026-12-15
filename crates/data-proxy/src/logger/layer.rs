@@ -131,40 +131,55 @@ impl Visit for FieldCollector<'_> {
 	}
 }
 
+/// `message` is the event's own message in `tracing`, so a log attribute
+/// named `message` (`Effect.logWarning("...", { message })`) is spelled
+/// `field_message` at the call site.
+fn field_name(name: &str) -> &str {
+	match name {
+		"field_message" => "message",
+		name => name,
+	}
+}
+
 #[derive(Default)]
 struct EventVisitor {
 	message: Option<String>,
 	json_message: Option<Value>,
 	fatal: bool,
 	fields: Vec<(String, Value)>,
+	/// `_name = ...` on an event is `Effect.annotateLogs("_name", ...)`: an
+	/// annotation, not a message attribute.
+	name: Option<String>,
 }
 
 impl Visit for EventVisitor {
 	fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
 		match field.name() {
 			"message" => self.message = Some(format!("{value:?}")),
+			"_name" => self.name = Some(format!("{value:?}")),
 			"json_message" => {
 				let text = format!("{value:?}");
 				self.json_message = Some(json::parse(&text).unwrap_or_else(|_| Value::str(text)));
 			}
-			name => insert_field(&mut self.fields, name, debug_value(format!("{value:?}"))),
+			name => insert_field(&mut self.fields, field_name(name), debug_value(format!("{value:?}"))),
 		}
 	}
 	fn record_str(&mut self, field: &Field, value: &str) {
 		match field.name() {
 			"message" => self.message = Some(value.to_string()),
+			"_name" => self.name = Some(value.to_string()),
 			"json_message" => self.json_message = Some(json::parse(value).unwrap_or_else(|_| Value::str(value))),
-			name => insert_field(&mut self.fields, name, Value::str(value)),
+			name => insert_field(&mut self.fields, field_name(name), Value::str(value)),
 		}
 	}
 	fn record_i64(&mut self, field: &Field, value: i64) {
-		insert_field(&mut self.fields, field.name(), Value::Number(value as f64));
+		insert_field(&mut self.fields, field_name(field.name()), Value::Number(value as f64));
 	}
 	fn record_u64(&mut self, field: &Field, value: u64) {
-		insert_field(&mut self.fields, field.name(), Value::Number(value as f64));
+		insert_field(&mut self.fields, field_name(field.name()), Value::Number(value as f64));
 	}
 	fn record_f64(&mut self, field: &Field, value: f64) {
-		insert_field(&mut self.fields, field.name(), Value::Number(value));
+		insert_field(&mut self.fields, field_name(field.name()), Value::Number(value));
 	}
 	fn record_bool(&mut self, field: &Field, value: bool) {
 		if field.name() == "fatal" {
@@ -255,6 +270,9 @@ where
 					}
 				}
 			}
+		}
+		if let Some(name) = visitor.name {
+			insert_field(&mut annotations, "_name", Value::str(name));
 		}
 
 		self.write(&LogRecord { level, message, annotations, fiber_id: fiber_id(), date: chrono::Utc::now() });

@@ -615,7 +615,52 @@ mod module_validation {
 		let Module::Okx(module) = first_module(&parsed) else {
 			panic!("expected okx");
 		};
-		assert_eq!(module.base.ws_url, "wss://ws.okx.com:8443/ws/v5/public");
+		assert_eq!(module.base.ws_url, "wss://ws.okx.com/ws/v5/public");
+	}
+
+	fn ticker_config(module: &str, extra: &str) -> String {
+		format!(
+			r#"{{
+				"fastOnly": false,
+				"modules": [{{ "name": "{module}", "type": "{module}"{extra} }}],
+				"routes": [{{ "type": "{module}", "moduleName": "{module}", "path": "/{module}/:symbols", "fetchFromModule": "{{:symbols}}" }}]
+			}}"#
+		)
+	}
+
+	#[test]
+	fn defaults_lighter_to_a_burst_cap_and_others_to_none() {
+		let parsed = ok(&ticker_config("lighter", ""), &[]);
+		let Module::Lighter(module) = first_module(&parsed) else {
+			panic!("expected lighter");
+		};
+		assert_eq!(module.base.max_messages, 180.0);
+		assert_eq!(module.base.max_burst, Some(20.0));
+		assert_eq!(module.base.max_burst_window.map(|d| d.to_millis()), Some(1000.0));
+
+		let parsed = ok(&ticker_config("okx", ""), &[]);
+		let Module::Okx(module) = first_module(&parsed) else {
+			panic!("expected okx");
+		};
+		assert_eq!(module.base.max_burst, None);
+		assert_eq!(module.base.max_burst_window, None);
+	}
+
+	#[test]
+	fn accepts_a_configured_burst_on_any_ticker_module() {
+		let parsed = ok(&ticker_config("bybit", r#", "maxBurst": 3, "maxBurstWindow": 250"#), &[]);
+		let Module::Bybit(module) = first_module(&parsed) else {
+			panic!("expected bybit");
+		};
+		assert_eq!(module.base.max_burst, Some(3.0));
+		assert_eq!(module.base.max_burst_window.map(|d| d.to_millis()), Some(250.0));
+	}
+
+	#[test]
+	fn rejects_an_invalid_burst() {
+		assert!(err(&ticker_config("lighter", r#", "maxBurst": 0"#), &[]).contains("maxBurst must be at least 1"));
+		assert!(err(&ticker_config("lighter", r#", "maxBurstWindow": "soon""#), &[])
+			.contains("Invalid maxBurstWindow duration"));
 	}
 
 	#[test]

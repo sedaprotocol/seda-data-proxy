@@ -402,5 +402,6 @@ pub fn create_lighter_ws(
 		parse_inbound_frame: Box::new(move |raw| parse_inbound_frame(raw, &parse_stream, &parse_cache)),
 		seed: None,
 		transport: deps.transport.clone(),
+		created_in_start: false,
 	})
 }
