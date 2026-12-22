@@ -1,0 +1,110 @@
+{
+	// Exercises upstream routing, params, JSONPath, header injection and the multi endpoint.
+	"routeGroup": "proxy",
+	"baseURL": "https://proxy.example.com",
+	"fastOnly": false,
+	"sedaFast": {
+		"enable": true,
+		"allowedClients": [
+			"031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+		]
+	},
+	"multiEndpoint": { "enable": true, "maxSubRequests": 6, "concurrency": 2 },
+	"statusEndpoints": { "root": "status" },
+	"routes": [
+		{
+			"path": "/echo/:a",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/{:a}",
+			"method": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],
+			"allowedQueryParams": ["x", "y"]
+		},
+		{
+			"path": "/echoall/:a",
+			"upstreamUrl": "http://127.0.0.1:7001/echoall/{:a}?fixed=1&x=up"
+		},
+		{
+			"path": "/wild/*",
+			"upstreamUrl": "http://127.0.0.1:7001/wild/{*}"
+		},
+		{
+			"path": "/fixed/:name",
+			"upstreamUrl": "http://127.0.0.1:7001/fixed/{:name}",
+			"method": "GET",
+			"forwardResponseHeaders": [
+				"x-upstream",
+				"X-Multi",
+				"server",
+				"content-encoding"
+			]
+		},
+		{
+			"path": "/jp/:name/:attr",
+			"upstreamUrl": "http://127.0.0.1:7001/fixed/{:name}",
+			"jsonPath": "$.data.{:attr}"
+		},
+		{
+			"path": "/jpnl/:name",
+			"upstreamUrl": "http://127.0.0.1:7001/fixed/{:name}",
+			"jsonPath": "$.data.items[*].id",
+			"useLegacyJsonPath": false
+		},
+		{
+			"path": "/code/:code",
+			"upstreamUrl": "http://127.0.0.1:7001/status/{:code}"
+		},
+		{
+			"path": "/hdr",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/hdr",
+			"headers": {
+				"x-api-key": "{$PROBE_SECRET}",
+				"x-static": "static",
+				"Accept": "application/xml"
+			}
+		},
+		{
+			"path": "/hdrparam/:coin",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/hdrparam",
+			"headers": { "x-coin": "{:coin}" }
+		},
+		{
+			"path": "/env/:p",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/{:p}?key={$PROBE_SECRET}"
+		},
+		{
+			"baseURL": "https://route-base.example.com",
+			"path": "/routebase/:p",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/{:p}"
+		},
+		{
+			"path": "/post/:p",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/{:p}",
+			"method": ["POST"]
+		},
+		{
+			"path": "/a/b",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/ab"
+		},
+		{
+			"path": "/a/:x",
+			"upstreamUrl": "http://127.0.0.1:7001/echo/ax-{:x}"
+		},
+		{
+			"path": "/unreachable",
+			"upstreamUrl": "http://127.0.0.1:1/never"
+		},
+		{
+			"path": "/badurl/:p",
+			"upstreamUrl": "{:p}"
+		},
+		{
+			"path": "/nl/:name",
+			"upstreamUrl": "http://127.0.0.1:7001/fixed/{:name}",
+			"useLegacyJsonPath": false
+		},
+		{
+			"path": "/getonly/:name",
+			"upstreamUrl": "http://127.0.0.1:7001/fixed/{:name}",
+			"method": ["GET"]
+		}
+	]
+}

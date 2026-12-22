@@ -1,0 +1,398 @@
+[
+  {
+    "src": "A=1\nB=hello world # comment\nC=\"quoted # not comment\"\nD='single $A'\nE=`back $A`\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "A": "1",
+      "B": "hello world",
+      "C": "quoted # not comment",
+      "D": "single $A",
+      "E": "back 1"
+    },
+    "injected": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "A=x\nB=${A}\nC=$A-suffix\nD=${UNSET:-def}\nE=${A:-def}\nF=${UNSET-def}\nG=${A:+alt}\nH=${UNSET:+alt}\nI=\\$A\nJ=\"${A}\\n${B}\"\nK='${A}'\nL=${K}\nM=${A}${B}$C\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "A": "x",
+      "B": "x",
+      "C": "x-suffix",
+      "D": "def",
+      "E": "x",
+      "F": "def",
+      "G": "alt",
+      "H": "",
+      "I": "$A",
+      "J": "x\nx",
+      "K": "${A}",
+      "L": "${A}",
+      "M": "xxx-suffix"
+    },
+    "injected": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "export X=1\nY: two\n  Z  =  spaced value  \nEMPTY=\nEMPTYQ=\"\"\nDOT.KEY=d\nDASH-KEY=e\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "X": "1",
+      "Y": "two",
+      "Z": "spaced value",
+      "EMPTY": "",
+      "EMPTYQ": "",
+      "DOT.KEY": "d",
+      "DASH-KEY": "e"
+    },
+    "injected": [
+      "X",
+      "Y",
+      "Z",
+      "EMPTY",
+      "EMPTYQ",
+      "DOT.KEY",
+      "DASH-KEY"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "M=\"line1\nline2\"\nN='a\nb'\nO=\"tab\\tnl\\ncr\\r\"\nP='raw\\n'\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "M": "line1\nline2",
+      "N": "a\nb",
+      "O": "tab\tnl\ncr\r",
+      "P": "raw\\n"
+    },
+    "injected": [
+      "M",
+      "N",
+      "O",
+      "P"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "W=1\r\nX=2\rY=3\r\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "W": "1",
+      "X": "2",
+      "Y": "3"
+    },
+    "injected": [
+      "W",
+      "X",
+      "Y"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "DUP=1\nDUP=2\nREF=$DUP\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "DUP": "2",
+      "REF": "2"
+    },
+    "injected": [
+      "DUP",
+      "REF"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "A=file\nB=$A\nC=${HOME_X}\n",
+    "processEnv": {
+      "A": "env",
+      "HOME_X": "/home/x"
+    },
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "A": "file",
+      "B": "file",
+      "C": "/home/x"
+    },
+    "injected": [
+      "A",
+      "B",
+      "C"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "A=file\nB=$A\n",
+    "processEnv": {
+      "A": "env"
+    },
+    "overload": false,
+    "privateKey": null,
+    "parsed": {
+      "A": "env",
+      "B": "env"
+    },
+    "injected": [
+      "B"
+    ],
+    "preExisted": [
+      "A"
+    ],
+    "errors": []
+  },
+  {
+    "src": "SELF=${SELF}\nLOOP=$LOOP2\nLOOP2=$LOOP\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "SELF": "",
+      "LOOP": "",
+      "LOOP2": ""
+    },
+    "injected": [
+      "SELF",
+      "LOOP",
+      "LOOP2"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "Q1=\"unterminated\nQ2=after\n# comment line\n   # indented comment\nINLINE=val#nospace\nHASH=\"a#b\" # c\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "Q1": "\"unterminated",
+      "Q2": "after",
+      "INLINE": "val",
+      "HASH": "a#b"
+    },
+    "injected": [
+      "Q1",
+      "Q2",
+      "INLINE",
+      "HASH"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "J={\"a\":1}\nU=${A:-${B}}\nV=pre${UNSET}post\nESC=\"\\\"quoted\\\"\"\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "J": "{\"a\":1}",
+      "U": "",
+      "V": "prepost",
+      "ESC": "\\\"quoted\\\""
+    },
+    "injected": [
+      "J",
+      "U",
+      "V",
+      "ESC"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "LIT='$X'\nX=1\nUSE=$LIT\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "LIT": "$X",
+      "X": "1",
+      "USE": "$X"
+    },
+    "injected": [
+      "LIT",
+      "X",
+      "USE"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "MIX=`a \"b\" 'c'`\nSPACE_BEFORE= value\nTAB=\tval\t\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "MIX": "a \"b\" 'c'",
+      "SPACE_BEFORE": "value",
+      "TAB": "val"
+    },
+    "injected": [
+      "MIX",
+      "SPACE_BEFORE",
+      "TAB"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "HELLO=\"encrypted:BEfQCyUXXCMzr2Gal0R4HqPdoRj38W7hnaMxFLfTmPZft9IWbGL3tDjogjQbndccliORQ3HE/xudffv8E57YErEKz+ONTA8tHPtqPuNCSIX/EfBvYj9u4c2t3NACsLNumNeI/ZRl\"\nREF=$HELLO\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094d",
+    "parsed": {
+      "HELLO": "World",
+      "REF": "World"
+    },
+    "injected": [
+      "HELLO",
+      "REF"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "MULTI=\"encrypted:BLwIeBFS0UKcjesqXEbkjBBem10YWp3QNBIhT4uGIbpn5+HZrp/wMXZo8QArzPkZZMXzHKUgYHUKjqyBaLSiS8VlGdsYL1U2quZx+yGYd0veis2reC0yEzjtT8pa/RQyKiAqHg==\"\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094d",
+    "parsed": {
+      "MULTI": "a\nb"
+    },
+    "injected": [
+      "MULTI"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "SECRET=encrypted:BMFlrbeGWUneltpLmwRa/RufQisR5p6FXDIs3h8uN85a9+NDEHxpjQTuDtws/906UfR4lh1TojZXoc3KJH2df3/zuDezFpqPeP0ragig3Pm6ww8Q8sQu8ssLeVtOx5nIt9Y/t9IksgcO3EBlPg==\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094d",
+    "parsed": {
+      "SECRET": "s3cr3t-value"
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": []
+  },
+  {
+    "src": "SECRET=encrypted:BMFlrbeGWUneltpLmwRa/RufQisR5p6FXDIs3h8uN85a9+NDEHxpjQTuDtws/906UfR4lh1TojZXoc3KJH2df3/zuDezFpqPeP0ragig3Pm6ww8Q8sQu8ssLeVtOx5nIt9Y/t9IksgcO3EBlPg==\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094e",
+    "parsed": {
+      "SECRET": "encrypted:BMFlrbeGWUneltpLmwRa/RufQisR5p6FXDIs3h8uN85a9+NDEHxpjQTuDtws/906UfR4lh1TojZXoc3KJH2df3/zuDezFpqPeP0ragig3Pm6ww8Q8sQu8ssLeVtOx5nIt9Y/t9IksgcO3EBlPg=="
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": [
+      "[WRONG_PRIVATE_KEY] could not decrypt SECRET using private key 'DOTENV_PRIVATE_KEY=74e2fde…'. fix: [https://github.com/dotenvx/dotenvx/issues/466]"
+    ]
+  },
+  {
+    "src": "SECRET=encrypted:BMFlrbeGWUneltpLmwRa\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094d",
+    "parsed": {
+      "SECRET": "encrypted:BMFlrbeGWUneltpLmwRa"
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": [
+      "[DECRYPTION_FAILED] second arg must be public key. fix: [https://github.com/dotenvx/dotenvx/issues/757]"
+    ]
+  },
+  {
+    "src": "SECRET=encrypted:abc\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": null,
+    "parsed": {
+      "SECRET": "encrypted:abc"
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": [
+      "[MISSING_PRIVATE_KEY] could not decrypt SECRET using private key 'DOTENV_PRIVATE_KEY='. fix: [https://github.com/dotenvx/dotenvx/issues/464]"
+    ]
+  },
+  {
+    "src": "SECRET=encrypted:abc\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "zz",
+    "parsed": {
+      "SECRET": "encrypted:abc"
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": [
+      "[INVALID_PRIVATE_KEY] could not decrypt SECRET using private key 'DOTENV_PRIVATE_KEY=zz…'. fix: [https://github.com/dotenvx/dotenvx/issues/465]"
+    ]
+  },
+  {
+    "src": "SECRET=encrypted:BMFlrbeGWUneltpLmwRa/RufQisR5p6FXDIs3h8uN85a9+NDEHxpjQTuDtws/906UfR4lh1TojZXoc3KJH2df3/zuDezFpqPeP0ragig3Pm6ww8Q8sQu8ssLeVtOx5nIt9Y/t9IksgcO3EBlPg==\n",
+    "processEnv": {},
+    "overload": true,
+    "privateKey": "74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094e,74e2fdee6560cce4acc0317a7755fd83a16650e9a6ba6dc1bf8289b9202e094d",
+    "parsed": {
+      "SECRET": "s3cr3t-value"
+    },
+    "injected": [
+      "SECRET"
+    ],
+    "preExisted": [],
+    "errors": []
+  }
+]

@@ -1,7 +1,11 @@
 {
 	"$schema": "https://biomejs.dev/schemas/1.8.3/schema.json",
 	"files": {
-		"ignore": ["./workspace/data-proxy-sdk/gen"]
+		"ignore": [
+			"./workspace/data-proxy-sdk/gen",
+			"./target",
+			"./crates/data-proxy/tests/vectors"
+		]
 	},
 	"organizeImports": {
 		"enabled": true
@@ -13,6 +17,16 @@
 		}
 	},
 	"overrides": [
+		{
+			"include": ["difftest/node/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noPrecisionLoss": "off"
+					}
+				}
+			}
+		},
 		{
 			"include": ["**/*.test.ts"],
 			"linter": {
