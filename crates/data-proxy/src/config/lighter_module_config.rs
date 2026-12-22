@@ -15,9 +15,10 @@ pub fn lighter_module_config_schema() -> Schema {
 		// ?readonly=true avoids geo-restriction on the public stream.
 		ws_url: "wss://mainnet.zklighter.elliot.ai/stream?readonly=true",
 		// Lighter allows 200 client WS messages per minute and 50 in flight,
-		// counted per IP. Replicas that share an egress IP share this budget:
-		// lower maxMessages to about 180 / replicas for those deployments.
-		max_messages: 180.0,
+		// counted per IP. Every proxy pod behind the same egress IP shares this
+		// budget. 30 leaves room for six pods; a single instance with its own IP
+		// can raise maxMessages to 180 to subscribe to many markets faster.
+		max_messages: 30.0,
 		max_messages_window: "1 minute",
 		// Spread the subscribes sent on (re)connect so they never pile up past
 		// the in-flight cap.

@@ -634,7 +634,7 @@ mod module_validation {
 		let Module::Lighter(module) = first_module(&parsed) else {
 			panic!("expected lighter");
 		};
-		assert_eq!(module.base.max_messages, 180.0);
+		assert_eq!(module.base.max_messages, 30.0);
 		assert_eq!(module.base.max_burst, Some(20.0));
 		assert_eq!(module.base.max_burst_window.map(|d| d.to_millis()), Some(1000.0));
 
