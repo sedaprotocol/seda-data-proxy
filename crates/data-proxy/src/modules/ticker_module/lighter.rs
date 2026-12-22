@@ -371,6 +371,12 @@ pub fn parse_inbound_frame(
 	Some(VenueParsedInbound::Tickers(frames))
 }
 
+/// `Too Many Websocket Messages!` and `Too Many Inflight Messages!`. Lighter
+/// drops the message but keeps the connection open.
+fn is_rate_limited(code: &ErrorCode) -> bool {
+	matches!(code, ErrorCode::Number(code) if *code == 30009.0 || *code == 30010.0)
+}
+
 /// `createLighterWS(config, cache, health, reconnectSchedule)`.
 pub fn create_lighter_ws(
 	config: &LighterModuleConfig,
@@ -402,6 +408,7 @@ pub fn create_lighter_ws(
 		parse_inbound_frame: Box::new(move |raw| parse_inbound_frame(raw, &parse_stream, &parse_cache)),
 		seed: None,
 		transport: deps.transport.clone(),
+		is_rate_limited: Some(is_rate_limited),
 		created_in_start: false,
 	})
 }

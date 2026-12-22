@@ -141,6 +141,7 @@ pub fn create_okx_ws(
 		parse_inbound_frame: Box::new(parse_inbound_frame),
 		seed: None,
 		transport: deps.transport.clone(),
+		is_rate_limited: None,
 		created_in_start: false,
 	})
 }

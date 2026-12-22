@@ -577,3 +577,113 @@ async fn paces_outbound_frames_to_stay_under_max_messages_per_max_messages_windo
 
 	service.handle.abort();
 }
+
+const TOO_MANY_MESSAGES: &str = r#"{"error":{"code":30009,"message":"Too Many Websocket Messages!"}}"#;
+const TOO_MANY_INFLIGHT: &str = r#"{"error":{"code":30010,"message":"Too Many Inflight Messages!"}}"#;
+
+fn without_pings(sent: Vec<String>) -> Vec<String> {
+	sent.into_iter().filter(|frame| frame != PING_FRAME).collect()
+}
+
+#[tokio::test(start_paused = true)]
+async fn subscribes_again_to_unanswered_markets_after_a_rate_limit_error() {
+	for error in [TOO_MANY_MESSAGES, TOO_MANY_INFLIGHT] {
+		let service = start_service(&base_config(), &[1.0, 2.0, 3.0]);
+		flush().await;
+		let ws = service.transport.instance(0);
+		ws.trigger_open();
+		flush().await;
+		ws.trigger_message(&ticker_message(1, "BTC"));
+		ws.trigger_message(error);
+		flush().await;
+		ws.clear_sent();
+
+		// Lighter still counts the messages that went over the limit.
+		tokio::time::sleep(StdDuration::from_secs(59)).await;
+		assert!(ws.sent().is_empty());
+		tokio::time::sleep(StdDuration::from_secs(2)).await;
+		flush().await;
+		assert_eq!(without_pings(ws.sent()), subscribe_frames(&[2.0, 3.0], "ticker"));
+
+		// Rejected again: only the market that is still missing is retried.
+		ws.trigger_message(&ticker_message(2, "ETH"));
+		ws.trigger_message(error);
+		flush().await;
+		ws.clear_sent();
+		tokio::time::sleep(StdDuration::from_secs(61)).await;
+		flush().await;
+		let sent = without_pings(ws.sent());
+		assert_eq!(sent, subscribe_frames(&[3.0], "ticker"));
+
+		// No further error, no further retry.
+		ws.clear_sent();
+		tokio::time::sleep(StdDuration::from_secs(600)).await;
+		flush().await;
+		assert!(without_pings(ws.sent()).is_empty());
+		service.handle.abort();
+	}
+}
+
+#[tokio::test(start_paused = true)]
+async fn does_not_subscribe_again_after_other_errors_or_to_removed_markets() {
+	let service = start_service(&base_config(), &[1.0, 2.0]);
+	flush().await;
+	let ws = service.transport.instance(0);
+	ws.trigger_open();
+	flush().await;
+	ws.clear_sent();
+	ws.trigger_message(r#"{"error":{"code":30005,"message":"Invalid Channel"}}"#);
+	tokio::time::sleep(StdDuration::from_secs(130)).await;
+	assert!(without_pings(ws.sent()).is_empty());
+
+	ws.trigger_message(TOO_MANY_MESSAGES);
+	service.ws.unsubscribe(&[id(1.0)]);
+	flush().await;
+	ws.clear_sent();
+	tokio::time::sleep(StdDuration::from_secs(61)).await;
+	flush().await;
+	let sent = without_pings(ws.sent());
+	assert_eq!(sent, subscribe_frames(&[2.0], "ticker"));
+	service.handle.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn sends_queued_markets_once_before_retrying() {
+	let mut config = base_config();
+	config.base.max_messages = 2.0;
+	let service = start_service(&config, &[1.0, 2.0, 3.0, 4.0, 5.0]);
+	flush().await;
+	let ws = service.transport.instance(0);
+	ws.trigger_open();
+	flush().await;
+	ws.trigger_message(TOO_MANY_MESSAGES);
+	tokio::time::sleep(StdDuration::from_secs(600)).await;
+	flush().await;
+	let sent = without_pings(ws.sent());
+	assert_eq!(sent[..5], subscribe_frames(&[1.0, 2.0, 3.0, 4.0, 5.0], "ticker"));
+	assert_eq!(sent[5..], subscribe_frames(&[1.0, 2.0, 3.0, 4.0, 5.0], "ticker"));
+	service.handle.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_reconnect_replaces_a_pending_retry() {
+	let service = start_service_with(&base_config(), &[1.0, 2.0], Duration::millis(10.0), |_| {});
+	flush().await;
+	let first = service.transport.instance(0);
+	first.trigger_open();
+	flush().await;
+	first.trigger_message(TOO_MANY_MESSAGES);
+	first.trigger_close(1006, "", false);
+	let second = service.transport.wait_for_socket(1).await;
+	second.trigger_open();
+	flush().await;
+	assert_eq!(second.sent(), subscribe_frames(&[1.0, 2.0], "ticker"));
+	second.trigger_message(&ticker_message(1, "BTC"));
+	second.trigger_message(&ticker_message(2, "ETH"));
+	flush().await;
+	second.clear_sent();
+	tokio::time::sleep(StdDuration::from_secs(130)).await;
+	flush().await;
+	assert!(without_pings(second.sent()).is_empty());
+	service.handle.abort();
+}

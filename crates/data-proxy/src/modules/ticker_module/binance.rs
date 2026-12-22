@@ -245,6 +245,7 @@ pub fn create_binance_ws(
 				parse_inbound_frame: Box::new(move |raw| parse_inbound_frame(raw, &parse_stream_type, parse_depth.as_deref())),
 				seed: depth.clone().map(|depth| depth as Arc<dyn crate::modules::shared::venue_ws::Seed<String>>),
 				transport: deps.transport.clone(),
+				is_rate_limited: None,
 				created_in_start: true,
 			}) as Arc<dyn VenueWs<String>>
 		}),

@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fmt::Debug;
 use std::future::Future;
 use std::hash::{BuildHasherDefault, Hash};
@@ -403,6 +403,10 @@ pub struct CreateVenueWsParams<K, F> {
 	pub parse_inbound_frame: ParseInbound<K, F>,
 	pub seed: Option<Arc<dyn Seed<K>>>,
 	pub transport: Arc<dyn WsTransport>,
+	/// Error codes that mean the venue dropped a frame for being over its rate
+	/// limit. After one, desired keys the venue has not answered are subscribed
+	/// again. `None` never retries.
+	pub is_rate_limited: Option<fn(&ErrorCode) -> bool>,
 	/// Whether the client is created inside the module's `start()` (Binance
 	/// shards). Its socket listeners then log with that scope's `_name`
 	/// annotation; a client created at init logs them without it.
@@ -426,6 +430,9 @@ struct Outbound {
 
 struct State<K> {
 	desired: IndexSet<K, BuildHasherDefault<ahash::AHasher>>,
+	/// Desired keys with an inbound frame since their last subscribe on this
+	/// socket. Only kept when `is_rate_limited` is set.
+	answered: HashSet<K, BuildHasherDefault<ahash::AHasher>>,
 	current: Option<Arc<dyn WsSocket>>,
 	/// A close before the first open must not cancel a seed that subscribe
 	/// already started; there is no reconnect yet to start it again.
@@ -460,12 +467,19 @@ struct Inner<K, F> {
 	parse_inbound_frame: ParseInbound<K, F>,
 	seed: Option<Arc<dyn Seed<K>>>,
 	transport: Arc<dyn WsTransport>,
+	is_rate_limited: Option<fn(&ErrorCode) -> bool>,
+	/// How long the venue counts a message, so how long to wait before a retry.
+	retry_delay: std::time::Duration,
+	rate_limited: Notify,
 	socket_watch: SocketWatch,
 	created_in_start: bool,
 	state: Mutex<State<K>>,
 	unhealthy: AtomicBool,
 	outbound: Mutex<VecDeque<Outbound>>,
 	outbound_ready: Notify,
+	/// The send loop holds a frame it took off the queue. Set under the
+	/// `outbound` lock.
+	sending: AtomicBool,
 	metrics: OnceLock<WsMetrics>,
 	tick_metrics: OnceLock<TickMetrics>,
 	inbound_control: OnceLock<InboundControl<ErrorFrame>>,
@@ -489,6 +503,9 @@ where
 	Arc::new(VenueWsClient {
 		inner: Arc::new(Inner {
 			gate: SendGate::new(&params.config),
+			is_rate_limited: params.is_rate_limited,
+			retry_delay: params.config.max_messages_window.to_std(),
+			rate_limited: Notify::new(),
 			venue: params.venue,
 			name: params.config.name,
 			ws_url: params.config.ws_url,
@@ -504,6 +521,7 @@ where
 			created_in_start: params.created_in_start,
 			state: Mutex::new(State {
 				desired: IndexSet::default(),
+				answered: HashSet::default(),
 				current: None,
 				opened: false,
 				generation: 0,
@@ -511,6 +529,7 @@ where
 			unhealthy: AtomicBool::new(false),
 			outbound: Mutex::new(VecDeque::new()),
 			outbound_ready: Notify::new(),
+			sending: AtomicBool::new(false),
 			metrics: OnceLock::new(),
 			tick_metrics: OnceLock::new(),
 			inbound_control: OnceLock::new(),
@@ -568,8 +587,16 @@ where
 		self.metrics().active_subscriptions.set(size as f64);
 	}
 
-	fn is_desired(&self, key: &K) -> bool {
-		self.state.lock().desired.contains(key)
+	/// Whether an inbound frame's key is desired. Notes that the venue answered it.
+	fn accept_key(&self, key: &K) -> bool {
+		let mut state = self.state.lock();
+		if !state.desired.contains(key) {
+			return false;
+		}
+		if self.is_rate_limited.is_some() && !state.answered.contains(key) {
+			state.answered.insert(key.clone());
+		}
+		true
 	}
 
 	fn enqueue_frames(&self, frames: Vec<String>, kind: &'static str) {
@@ -655,10 +682,38 @@ where
 			return;
 		}
 		tracing::warn!(_name = self.log_name(LogFrom::Listener), keys = ?keys, "{} WS resubscribing stale keys", self.venue);
+		{
+			let mut state = self.state.lock();
+			for key in keys {
+				state.answered.remove(key);
+			}
+		}
 		// Queued, not sent directly: a run of order book gaps must not
 		// break the venue's message limit.
 		self.enqueue_frames((self.build_unsubscribe_frame)(keys), "unsubscribe");
 		self.enqueue_frames((self.build_subscribe_frame)(keys), "subscribe");
+	}
+
+	fn has_outbound(&self) -> bool {
+		let outbound = self.outbound.lock();
+		!outbound.is_empty() || self.sending.load(Ordering::Acquire)
+	}
+
+	/// Subscribes again to the desired keys the venue has not answered.
+	fn retry_unanswered(&self) {
+		if self.open_socket().is_none() {
+			// `handle_open` subscribes every desired key.
+			return;
+		}
+		let keys: Vec<K> = {
+			let state = self.state.lock();
+			state.desired.iter().filter(|key| !state.answered.contains(*key)).cloned().collect()
+		};
+		if keys.is_empty() {
+			return;
+		}
+		tracing::warn!(_name = self.log_name(LogFrom::Start), keys = ?keys, "{} WS rate limited, subscribing again", self.venue);
+		self.enqueue_frames((self.build_subscribe_frame)(&keys), "subscribe");
 	}
 
 	fn subscribe(&self, keys: &[K]) {
@@ -681,6 +736,9 @@ where
 		let (removed, size) = {
 			let mut state = self.state.lock();
 			let removed: Vec<K> = keys.iter().filter(|key| state.desired.shift_remove(*key)).cloned().collect();
+			for key in &removed {
+				state.answered.remove(key);
+			}
 			(removed, state.desired.len())
 		};
 		if removed.is_empty() {
@@ -701,6 +759,7 @@ where
 			let mut state = self.state.lock();
 			state.current = Some(ws);
 			state.generation += 1;
+			state.answered.clear();
 			let was_opened = state.opened;
 			state.opened = true;
 			(state.desired.iter().cloned().collect::<Vec<K>>(), was_opened)
@@ -752,6 +811,9 @@ where
 				return;
 			}
 			VenueParsedInbound::Error { code, message } => {
+				if self.is_rate_limited.is_some_and(|is_rate_limited| is_rate_limited(&code)) {
+					self.rate_limited.notify_one();
+				}
 				if let Some(control) = self.inbound_control.get() {
 					control.offer(ErrorFrame { code, message });
 				}
@@ -764,7 +826,7 @@ where
 		let mut reseeds: Vec<K> = Vec::new();
 		let mut applied = 0u64;
 		for ParsedTickersFrame { key, frame, action } in frames {
-			if !self.is_desired(&key) {
+			if !self.accept_key(&key) {
 				continue;
 			}
 			match action.unwrap_or(InboundFrameAction::Write) {
@@ -891,8 +953,13 @@ where
 {
 	loop {
 		let message = loop {
-			if let Some(message) = inner.outbound.lock().pop_front() {
-				break message;
+			{
+				let mut outbound = inner.outbound.lock();
+				let message = outbound.pop_front();
+				inner.sending.store(message.is_some(), Ordering::Release);
+				if let Some(message) = message {
+					break message;
+				}
 			}
 			inner.outbound_ready.notified().await;
 		};
@@ -906,6 +973,30 @@ where
 			inner.send_now(&message.frame, message.kind, LogFrom::Start);
 		}
 		drop(pass);
+	}
+}
+
+/// Venue error frames do not say which subscribe was dropped, so a rate limit
+/// error resubscribes every unanswered key. Waits until a full rate limit window
+/// has passed since the last such error and everything queued has been sent;
+/// a retry would only sit behind those frames, and may turn out unneeded.
+async fn retry_loop<K, F>(inner: Arc<Inner<K, F>>)
+where
+	K: Eq + Hash + Clone + Debug + Send + Sync + 'static,
+	F: Clone + Send + Sync + 'static,
+{
+	loop {
+		inner.rate_limited.notified().await;
+		loop {
+			tokio::select! {
+				_ = inner.rate_limited.notified() => continue,
+				_ = tokio::time::sleep(inner.retry_delay) => {}
+			}
+			if !inner.has_outbound() {
+				break;
+			}
+		}
+		inner.retry_unanswered();
 	}
 }
 
@@ -945,6 +1036,9 @@ where
 				}));
 				let handle = StartHandle::default();
 				handle.push_task(tokio::spawn(send_loop(inner.clone())).abort_handle());
+				if inner.is_rate_limited.is_some() {
+					handle.push_task(tokio::spawn(retry_loop(inner.clone())).abort_handle());
+				}
 				if let Some(keepalive) = &inner.keepalive {
 					let interval = keepalive.interval.to_std();
 					let pinger = inner.clone();
@@ -1091,6 +1185,7 @@ mod tests {
 			parse_inbound_frame: options.parse_inbound_frame.unwrap_or_else(|| Box::new(default_parse)),
 			seed: options.seed,
 			transport: transport.clone(),
+			is_rate_limited: None,
 			created_in_start: false,
 		});
 		let keys: Vec<String> = options.pre_subscribed.iter().map(|key| key.to_string()).collect();
