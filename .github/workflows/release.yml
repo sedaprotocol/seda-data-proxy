@@ -51,13 +51,19 @@ jobs:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
 
-      - name: ✅ Verify package.json version matches tag
+      - name: ✅ Verify package.json and Cargo.toml versions match tag
         id: version
         run: |
           TAG="${GITHUB_REF_NAME#v}"
           PKG=$(jq -r .version workspace/data-proxy/package.json)
           if [ "$TAG" != "$PKG" ]; then
             echo "Tag $GITHUB_REF_NAME != package.json version $PKG"
+            exit 1
+          fi
+          # The Rust binary reports the Cargo version.
+          CARGO=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "seda-data-proxy") | .version')
+          if [ "$TAG" != "$CARGO" ]; then
+            echo "Tag $GITHUB_REF_NAME != Cargo.toml version $CARGO"
             exit 1
           fi
           echo "version=$TAG" >> "$GITHUB_OUTPUT"
@@ -104,22 +110,20 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha
-            latest
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
 
       - name: 🐳 Build and push Docker image
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: .build/docker/Dockerfile
+          file: .build/docker/Dockerfile.rust
           platforms: linux/amd64
           push: true
           tags: |
             ${{ steps.meta.outputs.tags }}
             ${{ env.GAR_IMAGE }}:${{ steps.version.outputs.version }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            TARGET_ARCH=bun-linux-x64
 
       - name: 🔏 Install Cosign
         uses: sigstore/cosign-installer@v4.1.2
