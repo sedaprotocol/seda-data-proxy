@@ -40,13 +40,13 @@ impl ProxyServerHandle {
 		&self.status
 	}
 
-	/// Stops accepting new connections.
+	/// Stops accepting new connections and lets active requests finish.
 	pub fn shutdown(&self) {
 		self.server.shutdown();
 	}
 
 	/// Resolves once the server stopped (after [`ProxyServerHandle::shutdown`]).
-	pub async fn wait(self) {
+	pub async fn wait(&mut self) {
 		self.server.wait().await;
 	}
 }

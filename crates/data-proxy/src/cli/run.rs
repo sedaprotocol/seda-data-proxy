@@ -1,8 +1,10 @@
 //! `dataproxy run` and `dataproxy validate`.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use data_proxy_sdk::{default_config, DataProxy, DataProxyOptionsOverride, Environment};
+use tokio::signal::unix::{signal, Signal, SignalKind};
 use tracing::{error, info, warn};
 
 use super::command::Matches;
@@ -14,7 +16,7 @@ use crate::errors::FailedToParseConfigError;
 use crate::js::json;
 use crate::logger::{self, LogLevel};
 use crate::modules::create_modules;
-use crate::proxy_server::{start_proxy_server, ProxyServerOptions};
+use crate::proxy_server::{start_proxy_server, ProxyServerHandle, ProxyServerOptions};
 use crate::services::socket_health::SocketHealthRegistry;
 use crate::telemetry::{self, TelemetryConfig};
 
@@ -264,7 +266,35 @@ pub fn log_level_from_env(env: &dyn Fn(&str) -> Option<String>) -> Result<LogLev
 	}
 }
 
+/// How long active requests may take to finish after a shutdown signal. Below
+/// Docker's default 10 seconds before it kills the container.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// SIGINT and SIGTERM. Needs explicit handlers: the kernel does not apply the
+/// default action to PID 1, so in a container they would be ignored.
+struct ShutdownSignals {
+	interrupt: Signal,
+	terminate: Signal,
+}
+
+impl ShutdownSignals {
+	fn new() -> std::io::Result<ShutdownSignals> {
+		Ok(ShutdownSignals {
+			interrupt: signal(SignalKind::interrupt())?,
+			terminate: signal(SignalKind::terminate())?,
+		})
+	}
+
+	async fn recv(&mut self) {
+		tokio::select! {
+			_ = self.interrupt.recv() => {}
+			_ = self.terminate.recv() => {}
+		}
+	}
+}
+
 pub async fn run(matches: &Matches) {
+	let mut signals = ShutdownSignals::new().unwrap_or_else(|e| bootstrap_failure(&e.to_string()));
 	let options = CommonOptions::from_matches(matches);
 	let debug = matches.flag("debug");
 	let env = |key: &str| std::env::var(key).ok();
@@ -290,9 +320,34 @@ pub async fn run(matches: &Matches) {
 		}
 	}
 
+	// Startup can wait on the network for a long time, so it is interruptible.
+	let mut handle = tokio::select! {
+		handle = start(matches, &options, debug) => handle,
+		_ = signals.recv() => {
+			logger::flush();
+			return;
+		}
+	};
+	tokio::select! {
+		_ = handle.wait() => {}
+		_ = signals.recv() => {
+			handle.shutdown();
+			// A second signal skips the wait.
+			tokio::select! {
+				_ = tokio::time::timeout(SHUTDOWN_TIMEOUT, handle.wait()) => {}
+				_ = signals.recv() => {}
+			}
+		}
+	}
+	logger::flush();
+}
+
+/// Loads the configuration and starts the modules and the server. Exits the
+/// process on failure.
+async fn start(matches: &Matches, options: &CommonOptions, debug: bool) -> ProxyServerHandle {
 	let Configured {
 		config, data_proxy, ..
-	} = configure(&options, true, ErrorStyle::Json).await;
+	} = configure(options, true, ErrorStyle::Json).await;
 
 	for secret in &config.env_secrets {
 		logger::add_secret(secret.clone());
@@ -332,13 +387,12 @@ pub async fn run(matches: &Matches) {
 		Err(e) => Err(e),
 	};
 	match started {
-		Ok(handle) => handle.wait().await,
+		Ok(handle) => handle,
 		Err(e) => {
 			report_defect(ErrorStyle::Json, &format!("Error: {e}"));
 			logger::exit(1);
 		}
 	}
-	logger::flush();
 }
 
 pub async fn validate(matches: &Matches) {

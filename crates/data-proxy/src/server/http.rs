@@ -3,6 +3,7 @@
 //! into HTTP responses.
 
 use std::net::SocketAddr;
+use std::pin::pin;
 use std::sync::{Arc, LazyLock};
 
 use bytes::Bytes;
@@ -16,7 +17,7 @@ use hyper_util::rt::TokioIo;
 use indexmap::IndexMap;
 use regex::Regex;
 use tokio::net::TcpListener;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tracing::Instrument;
 
@@ -305,14 +306,14 @@ impl ServerHandle {
 		self.local_addr
 	}
 
-	/// Stops accepting connections.
+	/// Stops accepting connections, closes idle ones and lets active requests finish.
 	pub fn shutdown(&self) {
 		let _ = self.shutdown.send(true);
 	}
 
-	/// Waits until the accept loop ends (after [`ServerHandle::shutdown`]).
-	pub async fn wait(self) {
-		let _ = self.task.await;
+	/// Waits until every connection is closed (after [`ServerHandle::shutdown`]).
+	pub async fn wait(&mut self) {
+		let _ = (&mut self.task).await;
 	}
 }
 
@@ -321,6 +322,8 @@ pub async fn serve(addr: SocketAddr, router: Arc<Router>) -> std::io::Result<Ser
 	let local_addr = listener.local_addr()?;
 	let (shutdown, mut shutdown_rx) = watch::channel(false);
 	let task = tokio::spawn(async move {
+		// Every connection holds a sender, so `recv` ends once all are closed.
+		let (connection_guard, mut connections) = mpsc::channel::<()>(1);
 		loop {
 			let accepted = tokio::select! {
 				accepted = listener.accept() => accepted,
@@ -336,17 +339,29 @@ pub async fn serve(addr: SocketAddr, router: Arc<Router>) -> std::io::Result<Ser
 			let _ = stream.set_nodelay(true);
 			let connection_local = stream.local_addr().unwrap_or(local_addr);
 			let router = router.clone();
+			let mut shutdown_rx = shutdown_rx.clone();
+			let connection_guard = connection_guard.clone();
 			tokio::spawn(async move {
+				let _connection_guard = connection_guard;
 				let service = service_fn(move |request| handle(router.clone(), connection_local, request));
-				if let Err(error) = http1::Builder::new()
+				let mut connection = pin!(http1::Builder::new()
 					.keep_alive(true)
-					.serve_connection(TokioIo::new(stream), service)
-					.await
-				{
+					.serve_connection(TokioIo::new(stream), service));
+				let result = tokio::select! {
+					result = connection.as_mut() => result,
+					_ = shutdown_rx.changed() => {
+						connection.as_mut().graceful_shutdown();
+						connection.await
+					}
+				};
+				if let Err(error) = result {
 					tracing::trace!(%error, "Connection closed with error");
 				}
 			});
 		}
+		drop(listener);
+		drop(connection_guard);
+		let _ = connections.recv().await;
 	});
 	Ok(ServerHandle {
 		local_addr,

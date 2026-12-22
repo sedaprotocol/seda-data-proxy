@@ -91,7 +91,8 @@ pub struct TelemetryGuard {
 impl Drop for TelemetryGuard {
 	fn drop(&mut self) {
 		if let Some(provider) = self.provider.take() {
-			let _ = provider.force_flush();
+			// Also exports the pending spans. A separate `force_flush` would add its
+			// own 5 second timeout when the endpoint is unreachable.
 			let _ = provider.shutdown_with_timeout(SHUTDOWN_TIMEOUT);
 		}
 	}

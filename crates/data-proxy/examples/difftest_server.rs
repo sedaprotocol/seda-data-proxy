@@ -42,7 +42,7 @@ async fn main() -> Result<(), String> {
 	.map_err(|e| e.0)?;
 
 	let modules = create_modules(&config, &SocketHealthRegistry::new()).await?;
-	let handle = start_proxy_server(
+	let mut handle = start_proxy_server(
 		Arc::new(config),
 		Arc::new(data_proxy),
 		modules,
