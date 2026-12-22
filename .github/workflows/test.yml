@@ -11,16 +11,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
 
-      - name: 📦 Install dependencies
-        run: bun install --frozen-lockfile
+      # Same version as the release image, so CI and the release cannot drift apart.
+      - name: 🦀 Install Rust
+        run: |
+          RUST_VERSION=$(sed -n 's/^ARG RUST_VERSION=//p' .build/docker/Dockerfile.rust)
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy
+          rustup default "$RUST_VERSION"
 
-      - name: 📝 Check formatting
-        run: bun check-fmt
+      - uses: Swatinem/rust-cache@v2
 
-      - name: 📝 Check TypeScript
-        run: bun check-ts
+      - name: 📝 Lint
+        run: cargo clippy --workspace --all-targets --locked
 
       - name: 🧪 Test project
-        run: bun test
+        run: cargo test --workspace --locked
